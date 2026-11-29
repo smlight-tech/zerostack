@@ -1,0 +1,347 @@
+<!DOCTYPE html><html lang="en" dir="ltr" data-theme="dark" data-has-sidebar data-astro-cid-g5ptsecz><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><title>TI F2 RF core SWI & pending-table errata | ZeroStack</title><link rel="canonical" href="https://zerostack.smlight.tech/diagnostics/ti-f2-cc1352p7-cc2652-rf-core-swi-and-pending-table-errata/"/><link rel="sitemap" href="/sitemap-index.xml"/><link rel="shortcut icon" href="/favicon.svg" type="image/svg+xml"/><meta name="generator" content="Astro v7.4.13"/><meta name="generator" content="Starlight v0.43.1"/><meta property="og:title" content="TI F2 RF core SWI &amp; pending-table errata"/><meta property="og:type" content="article"/><meta property="og:url" content="https://zerostack.smlight.tech/diagnostics/ti-f2-cc1352p7-cc2652-rf-core-swi-and-pending-table-errata/"/><meta property="og:locale" content="en"/><meta property="og:description" content="Silicon engineering note on TI SimpleLink F2 dual-core RF interface, SwiP command-completion starvation, nested critical sections, and sleepy poll turnaround."/><meta property="og:site_name" content="ZeroStack"/><meta name="twitter:card" content="summary_large_image"/><meta name="description" content="Silicon engineering note on TI SimpleLink F2 dual-core RF interface, SwiP command-completion starvation, nested critical sections, and sleepy poll turnaround."/><script>
+	(() => {
+		const root = document.documentElement;
+		try {
+			if (!localStorage.getItem('zs-theme-init')) {
+				localStorage.setItem('zs-theme-init', '1');
+				localStorage.setItem('starlight-theme', 'dark');
+			}
+			const stored = localStorage.getItem('starlight-theme');
+			const prefersLight = matchMedia('(prefers-color-scheme: light)').matches;
+			const theme = stored || (prefersLight ? 'light' : 'dark');
+			root.dataset.theme = theme === 'light' ? 'light' : 'dark';
+		} catch {
+			root.dataset.theme = 'dark';
+		}
+	})();
+</script><link rel="stylesheet" href="/_astro/print.C9eyqPGL.css" media="print"><link rel="stylesheet" href="/_astro/common.oRhZoR9-.css"><style>@layer starlight.components.icon{svg[data-astro-cid-hkc32dio]{color:var(--sl-icon-color);font-size:var(--sl-icon-size,1em);width:1em;height:1em;overflow:visible}}
+@layer starlight.components{.sl-link-button[data-astro-cid-dcqstdaq]{font-size:var(--sl-text-sm);outline-offset:.25rem;border:1px solid #0000;border-radius:999rem;align-items:center;gap:.5em;padding:.4375rem 1.125rem;line-height:1.1875;text-decoration:none;display:inline-flex}.sl-link-button[data-astro-cid-dcqstdaq].primary{background:var(--sl-color-text-accent);border-color:var(--sl-color-text-accent);color:var(--sl-color-black)}.sl-link-button[data-astro-cid-dcqstdaq].primary:hover{color:var(--sl-color-black)}.sl-link-button[data-astro-cid-dcqstdaq].secondary{border-color:inherit;color:var(--sl-color-white)}.sl-link-button[data-astro-cid-dcqstdaq].minimal{color:var(--sl-color-white);padding-inline:0}.sl-link-button[data-astro-cid-dcqstdaq] svg{flex-shrink:0}@media (width>=50rem){.sl-link-button[data-astro-cid-dcqstdaq]{font-size:var(--sl-text-base);padding:.9375rem 1.25rem}}.sl-markdown-content .sl-link-button[data-astro-cid-dcqstdaq]{margin-inline-end:1rem}.sl-markdown-content .sl-link-button[data-astro-cid-dcqstdaq]:not(:where(p *)){margin-block:1rem}}
+</style><script type="module" src="/_astro/page.cNngjUgL.js"></script></head><body data-astro-cid-g5ptsecz><a class="sl-skip-link" href="#_top" data-astro-cid-qb7clj6f>Skip to content</a><div class="page sl-flex" data-astro-cid-yntsjkba><header class="header" data-astro-cid-yntsjkba><div class="header" data-astro-cid-by6fddyj><div class="title-wrapper sl-flex" data-astro-cid-by6fddyj><a href="/" class="site-title sl-flex" data-astro-cid-6rvad3va><img class="light:sl-hidden print:hidden" alt="SMLIGHT" src="/_astro/smlight-logo-darkbg.C0LT8Uco.png" width="1800" height="512" data-astro-cid-6rvad3va><img class="dark:sl-hidden print:block" alt="SMLIGHT" src="/_astro/smlight-logo-lightbg.TSHXO-N2.png" width="1800" height="512" data-astro-cid-6rvad3va><span translate="no" data-astro-cid-6rvad3va>ZeroStack</span></a></div><div class="sl-flex print:hidden" data-astro-cid-by6fddyj><site-search data-translations="{&quot;placeholder&quot;:&quot;Search&quot;}" data-astro-cid-b5kgnn7o="true"><button data-open-modal disabled aria-label="Search" aria-keyshortcuts="Control+K" data-astro-cid-b5kgnn7o><svg data-astro-cid-b5kgnn7o="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M21.71 20.29 18 16.61A9 9 0 1 0 16.61 18l3.68 3.68a.999.999 0 0 0 1.42 0 1 1 0 0 0 0-1.39ZM11 18a7 7 0 1 1 0-14 7 7 0 0 1 0 14Z"/></svg><span class="sl-hidden md:sl-block" aria-hidden="true" data-astro-cid-b5kgnn7o>Search</span><kbd class="sl-hidden md:sl-flex" style="display: none" data-astro-cid-b5kgnn7o><kbd data-astro-cid-b5kgnn7o>Ctrl</kbd><kbd data-astro-cid-b5kgnn7o>K</kbd></kbd></button><dialog style="padding: 0" aria-label="Search" data-astro-cid-b5kgnn7o><div class="dialog-frame sl-flex" data-astro-cid-b5kgnn7o><button data-close-modal class="sl-flex md:sl-hidden" data-astro-cid-b5kgnn7o>Cancel</button><div class="search-container" data-astro-cid-b5kgnn7o><div id="starlight__search" data-astro-cid-b5kgnn7o></div></div></div></dialog></site-search><script>
+	(() => {
+		const openBtn = document.querySelector('button[data-open-modal]');
+		const shortcut = openBtn?.querySelector('kbd');
+		if (!openBtn || !(shortcut instanceof HTMLElement)) return;
+		const platformKey = shortcut.querySelector('kbd');
+		if (platformKey && /(Mac|iPhone|iPod|iPad)/i.test(navigator.platform)) {
+			platformKey.textContent = '⌘';
+			openBtn.setAttribute('aria-keyshortcuts', 'Meta+K');
+		}
+		shortcut.style.display = '';
+	})();
+</script><script type="module" src="/_astro/Search.astro_astro_type_script_index_0_lang.CibB10mu.js"></script></div><div class="sl-hidden md:sl-flex print:hidden right-group" data-astro-cid-by6fddyj><div class="sl-flex social-icons" data-astro-cid-by6fddyj><a href="https://github.com/smlight-tech/zerostack" rel="me" class="sl-flex" data-astro-cid-n2mnl6yq><span class="sr-only" data-astro-cid-n2mnl6yq>GitHub</span><svg data-astro-cid-n2mnl6yq="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M12 .3a12 12 0 0 0-3.8 23.38c.6.12.83-.26.83-.57L9 21.07c-3.34.72-4.04-1.61-4.04-1.61-.55-1.39-1.34-1.76-1.34-1.76-1.08-.74.09-.73.09-.73 1.2.09 1.83 1.24 1.83 1.24 1.08 1.83 2.81 1.3 3.5 1 .1-.78.42-1.31.76-1.61-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.14-.3-.54-1.52.1-3.18 0 0 1-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.28-1.55 3.29-1.23 3.29-1.23.64 1.66.24 2.88.12 3.18a4.65 4.65 0 0 1 1.23 3.22c0 4.61-2.8 5.63-5.48 5.92.42.36.81 1.1.81 2.22l-.01 3.29c0 .31.2.69.82.57A12 12 0 0 0 12 .3Z"/></svg></a></div><starlight-theme-select data-astro-cid-smhvfpqh="true"><label style="--sl-select-width: 6.25em" data-astro-cid-2z5xp7gb><span class="sr-only" data-astro-cid-2z5xp7gb>Select theme</span><span class="icon label-icon" data-astro-cid-2z5xp7gb><svg class="sl-theme-icon-dark" data-astro-cid-smhvfpqh="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M21.64 13a1 1 0 0 0-1.05-.14 8.049 8.049 0 0 1-3.37.73 8.15 8.15 0 0 1-8.14-8.1 8.59 8.59 0 0 1 .25-2A1 1 0 0 0 8 2.36a10.14 10.14 0 1 0 14 11.69 1 1 0 0 0-.36-1.05Zm-9.5 6.69A8.14 8.14 0 0 1 7.08 5.22v.27a10.15 10.15 0 0 0 10.14 10.14 9.784 9.784 0 0 0 2.1-.22 8.11 8.11 0 0 1-7.18 4.32v-.04Z"/></svg><svg class="sl-theme-icon-light" data-astro-cid-smhvfpqh="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M5 12a1 1 0 0 0-1-1H3a1 1 0 0 0 0 2h1a1 1 0 0 0 1-1Zm.64 5-.71.71a1 1 0 0 0 0 1.41 1 1 0 0 0 1.41 0l.71-.71A1 1 0 0 0 5.64 17ZM12 5a1 1 0 0 0 1-1V3a1 1 0 0 0-2 0v1a1 1 0 0 0 1 1Zm5.66 2.34a1 1 0 0 0 .7-.29l.71-.71a1 1 0 1 0-1.41-1.41l-.66.71a1 1 0 0 0 0 1.41 1 1 0 0 0 .66.29Zm-12-.29a1 1 0 0 0 1.41 0 1 1 0 0 0 0-1.41l-.71-.71a1.004 1.004 0 1 0-1.43 1.41l.73.71ZM21 11h-1a1 1 0 0 0 0 2h1a1 1 0 0 0 0-2Zm-2.64 6A1 1 0 0 0 17 18.36l.71.71a1 1 0 0 0 1.41 0 1 1 0 0 0 0-1.41l-.76-.66ZM12 6.5a5.5 5.5 0 1 0 5.5 5.5A5.51 5.51 0 0 0 12 6.5Zm0 9a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Zm0 3.5a1 1 0 0 0-1 1v1a1 1 0 0 0 2 0v-1a1 1 0 0 0-1-1Z"/></svg><svg class="sl-theme-icon-auto" data-astro-cid-smhvfpqh="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M21 14h-1V7a3 3 0 0 0-3-3H7a3 3 0 0 0-3 3v7H3a1 1 0 0 0-1 1v2a3 3 0 0 0 3 3h14a3 3 0 0 0 3-3v-2a1 1 0 0 0-1-1ZM6 7a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v7H6V7Zm14 10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-1h16v1Z"/></svg></span><select autocomplete="off" data-astro-cid-2z5xp7gb><option value="dark" data-astro-cid-2z5xp7gb>Dark</option><option value="light" data-astro-cid-2z5xp7gb>Light</option><option value="auto" selected data-astro-cid-2z5xp7gb>Auto</option></select><svg class="icon caret" data-astro-cid-2z5xp7gb="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M17 9.17a1 1 0 0 0-1.41 0L12 12.71 8.46 9.17a1 1 0 1 0-1.41 1.42l4.24 4.24a1.002 1.002 0 0 0 1.42 0L17 10.59a1.002 1.002 0 0 0 0-1.42Z"/></svg></label></starlight-theme-select><script>(() => {
+		const theme = (typeof localStorage !== 'undefined' && localStorage.getItem('starlight-theme'));
+		if (theme) document.querySelectorAll('starlight-theme-select select').forEach((s) => { s.value = theme; });
+	})();</script><script type="module">var e=`starlight-theme`,t=e=>e===`auto`||e===`dark`||e===`light`?e:`auto`,n=()=>t(typeof localStorage<`u`&&localStorage.getItem(e));function r(t){typeof localStorage<`u`&&localStorage.setItem(e,t===`light`||t===`dark`?t:``)}var i=()=>matchMedia(`(prefers-color-scheme: light)`).matches?`light`:`dark`;function a(e){document.querySelectorAll(`starlight-theme-select select`).forEach(t=>{t.value=e}),document.documentElement.dataset.theme=e===`auto`?i():e,r(e)}matchMedia(`(prefers-color-scheme: light)`).addEventListener(`change`,()=>{n()===`auto`&&a(`auto`)});var o=class extends HTMLElement{constructor(){super(),a(n()),this.querySelector(`select`)?.addEventListener(`change`,e=>{e.currentTarget instanceof HTMLSelectElement&&a(t(e.currentTarget.value))})}};customElements.define(`starlight-theme-select`,o);</script><script type="module">var e=class extends HTMLElement{constructor(){super();let e=this.querySelector(`select`);e&&(e.addEventListener(`change`,e=>{e.currentTarget instanceof HTMLSelectElement&&(window.location.pathname=e.currentTarget.value)}),window.addEventListener(`pageshow`,t=>{if(!t.persisted)return;let n=e.querySelector(`option[selected]`)?.index;n!==e.selectedIndex&&(e.selectedIndex=n??0)}))}};customElements.define(`starlight-lang-select`,e);</script></div></div></header><nav class="sidebar print:hidden" aria-label="Main" data-astro-cid-yntsjkba><button popovertarget="starlight__sidebar" class="sl-menu-button sl-flex md:sl-hidden print:hidden" data-astro-cid-r2osgdlg><svg class="open-menu" data-astro-cid-r2osgdlg="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M3 8h18a1 1 0 1 0 0-2H3a1 1 0 0 0 0 2Zm18 8H3a1 1 0 0 0 0 2h18a1 1 0 0 0 0-2Zm0-5H3a1 1 0 0 0 0 2h18a1 1 0 0 0 0-2Z"/></svg><svg class="close-menu" data-astro-cid-r2osgdlg="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="m13.41 12 6.3-6.29a1.004 1.004 0 1 0-1.42-1.42L12 10.59l-6.29-6.3a1.004 1.004 0 0 0-1.42 1.42l6.3 6.29-6.3 6.29a1 1 0 0 0 0 1.42.998.998 0 0 0 1.42 0l6.29-6.3 6.29 6.3a.999.999 0 0 0 1.42 0 1 1 0 0 0 0-1.42L13.41 12Z"/></svg><span class="sr-only" data-astro-cid-r2osgdlg>Menu</span></button><script type="module">var e=class extends HTMLElement{constructor(){super();let e=matchMedia(`(min-width: 50em)`),t=()=>{this.popover=e.matches?null:`auto`};t(),e.addEventListener(`change`,()=>t()),this.addEventListener(`toggle`,({newState:e})=>this.trapFocus(e===`open`))}trapFocus(e){document.querySelectorAll(`.main-frame, .sl-skip-link`).forEach(t=>{t.toggleAttribute(`inert`,e)})}};customElements.define(`sl-sidebar-pane`,e);</script><sl-sidebar-pane popover id="starlight__sidebar" class="sidebar-pane" data-astro-cid-yntsjkba="true"><div class="sidebar-content sl-flex" data-astro-cid-yntsjkba><sl-sidebar-state-persist data-hash="05l4c12" data-astro-cid-ipdry5cl="true"><script aria-hidden="true">
+		(() => {
+			try {
+				if (!matchMedia('(min-width: 50em)').matches) return;
+				/** @type {HTMLElement | null} */
+				const target = document.querySelector('sl-sidebar-state-persist');
+				const state = JSON.parse(sessionStorage.getItem('sl-sidebar-state') || '0');
+				if (!target || !state || target.dataset.hash !== state.hash) return;
+				window._starlightScrollRestore = state.scroll;
+				customElements.define(
+					'sl-sidebar-restore',
+					class SidebarRestore extends HTMLElement {
+						connectedCallback() {
+							try {
+								const idx = parseInt(this.dataset.index || '');
+								const details = this.closest('details');
+								if (details && typeof state.open[idx] === 'boolean') details.open = state.open[idx];
+							} catch {}
+						}
+					}
+				);
+			} catch {}
+		})();
+	</script><ul class="top-level" data-astro-cid-rmhv4bp6><li data-astro-cid-rmhv4bp6><details open data-astro-cid-rmhv4bp6><summary data-astro-cid-rmhv4bp6><span class="group-label" data-astro-cid-rmhv4bp6><span class="large" data-astro-cid-rmhv4bp6>Getting Started</span></span><svg class="caret" data-astro-cid-rmhv4bp6="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;" data-astro-cid-hkc32dio><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="0"></sl-sidebar-restore><ul data-astro-cid-rmhv4bp6><li data-astro-cid-rmhv4bp6><a href="/getting-started/flashing/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Flashing ZeroStack</span></a></li><li data-astro-cid-rmhv4bp6><a href="/getting-started/host-setup/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Host setup and migration</span></a></li><li data-astro-cid-rmhv4bp6><a href="/getting-started/release-notes/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Release notes</span></a></li></ul></details></li><li data-astro-cid-rmhv4bp6><details open data-astro-cid-rmhv4bp6><summary data-astro-cid-rmhv4bp6><span class="group-label" data-astro-cid-rmhv4bp6><span class="large" data-astro-cid-rmhv4bp6>Benchmarks &amp; Whitepaper</span></span><svg class="caret" data-astro-cid-rmhv4bp6="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;" data-astro-cid-hkc32dio><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="1"></sl-sidebar-restore><ul data-astro-cid-rmhv4bp6><li data-astro-cid-rmhv4bp6><a href="/benchmarks/overview/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Stock Z-Stack &amp; EmberZNet vs ZeroStack</span></a></li><li data-astro-cid-rmhv4bp6><details open data-astro-cid-rmhv4bp6><summary data-astro-cid-rmhv4bp6><span class="group-label" data-astro-cid-rmhv4bp6><span class="large" data-astro-cid-rmhv4bp6>Engineering Whitepaper</span></span><svg class="caret" data-astro-cid-rmhv4bp6="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;" data-astro-cid-hkc32dio><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="2"></sl-sidebar-restore><ul data-astro-cid-rmhv4bp6><li data-astro-cid-rmhv4bp6><a href="/benchmarks/whitepaper/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Engineering whitepaper</span></a></li><li data-astro-cid-rmhv4bp6><a href="/benchmarks/whitepaper/architecture-and-failure-modes/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>1. Architecture and failure modes</span></a></li><li data-astro-cid-rmhv4bp6><a href="/benchmarks/whitepaper/part-1-latency/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>2. Part 1: deterministic latency</span></a></li><li data-astro-cid-rmhv4bp6><a href="/benchmarks/whitepaper/part-2-resilience/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>3. Part 2: adversarial resilience</span></a></li><li data-astro-cid-rmhv4bp6><a href="/benchmarks/whitepaper/part-3-smart-home/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>4. Part 3: real-world smart-home benchmarks</span></a></li></ul></details></li></ul></details></li><li data-astro-cid-rmhv4bp6><details open data-astro-cid-rmhv4bp6><summary data-astro-cid-rmhv4bp6><span class="group-label" data-astro-cid-rmhv4bp6><span class="large" data-astro-cid-rmhv4bp6>Diagnostics &amp; AI Tooling</span></span><svg class="caret" data-astro-cid-rmhv4bp6="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;" data-astro-cid-hkc32dio><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="3"></sl-sidebar-restore><ul data-astro-cid-rmhv4bp6><li data-astro-cid-rmhv4bp6><a href="/diagnostics/log-analyzer/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Interactive Z2M and ZHA Log Analyzer</span></a></li><li data-astro-cid-rmhv4bp6><a href="/diagnostics/mcp-and-llms/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>zerostack-mcp, llms.txt and llms-full.txt</span></a></li><li data-astro-cid-rmhv4bp6><a href="/diagnostics/reporting-issues/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Reporting issues</span></a></li><li data-astro-cid-rmhv4bp6><details open data-astro-cid-rmhv4bp6><summary data-astro-cid-rmhv4bp6><span class="group-label" data-astro-cid-rmhv4bp6><span class="large" data-astro-cid-rmhv4bp6>Diagnostic guides</span></span><svg class="caret" data-astro-cid-rmhv4bp6="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;" data-astro-cid-hkc32dio><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="4"></sl-sidebar-restore><ul data-astro-cid-rmhv4bp6><li data-astro-cid-rmhv4bp6><a href="/diagnostics/z2m-srsp-af-datarequest-6000ms-timeout/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>SRSP AF dataRequestExt 6000ms timeout</span></a></li><li data-astro-cid-rmhv4bp6><a href="/diagnostics/znp-0x10-mem-error-0x11-buffer-full-0xc7-nwk-table-full/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>0x10 MEM_ERROR, 0x11 BUFFER_FULL &amp; 0xc7 NWK_TABLE_FULL</span></a></li><li data-astro-cid-rmhv4bp6><a href="/diagnostics/mac-no-ack-0xe9-sleepy-aqara-tuya-child-drops/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>0xe9 MAC_NO_ACK &amp; sleepy child drops</span></a></li><li data-astro-cid-rmhv4bp6><a href="/diagnostics/mac-channel-access-failure-0xe1-cca-csma-stuck/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>0xe1 MAC_CHANNEL_ACCESS_FAILURE &amp; stuck CCA</span></a></li><li data-astro-cid-rmhv4bp6><a href="/diagnostics/z2m-zha-adapter-connect-sys-ping-timeout-warm-reset/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>SYS ping 6000ms timeout &amp; SYS_RESET_IND</span></a></li><li data-astro-cid-rmhv4bp6><a href="/diagnostics/ti-f2-cc1352p7-cc2652-rf-core-swi-and-pending-table-errata/" aria-current="page" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>TI F2 RF core SWI &amp; pending-table errata</span></a></li></ul></details></li></ul></details></li><li data-astro-cid-rmhv4bp6><details open data-astro-cid-rmhv4bp6><summary data-astro-cid-rmhv4bp6><span class="group-label" data-astro-cid-rmhv4bp6><span class="large" data-astro-cid-rmhv4bp6>Supported Hardware</span></span><svg class="caret" data-astro-cid-rmhv4bp6="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;" data-astro-cid-hkc32dio><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="5"></sl-sidebar-restore><ul data-astro-cid-rmhv4bp6><li data-astro-cid-rmhv4bp6><a href="/hardware/supported-devices/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Supported devices</span></a></li></ul></details></li></ul><script aria-hidden="true">
+		(() => {
+			const scroller = document.getElementById('starlight__sidebar');
+			if (!window._starlightScrollRestore || !scroller) return;
+			scroller.scrollTop = window._starlightScrollRestore;
+			delete window._starlightScrollRestore;
+		})();
+	</script></sl-sidebar-state-persist><div class="md:sl-hidden"><div class="mobile-preferences sl-flex" data-astro-cid-p4azlveh><div class="social-icons" data-astro-cid-p4azlveh><a href="https://github.com/smlight-tech/zerostack" rel="me" class="sl-flex" data-astro-cid-n2mnl6yq><span class="sr-only" data-astro-cid-n2mnl6yq>GitHub</span><svg data-astro-cid-n2mnl6yq="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M12 .3a12 12 0 0 0-3.8 23.38c.6.12.83-.26.83-.57L9 21.07c-3.34.72-4.04-1.61-4.04-1.61-.55-1.39-1.34-1.76-1.34-1.76-1.08-.74.09-.73.09-.73 1.2.09 1.83 1.24 1.83 1.24 1.08 1.83 2.81 1.3 3.5 1 .1-.78.42-1.31.76-1.61-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.14-.3-.54-1.52.1-3.18 0 0 1-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.28-1.55 3.29-1.23 3.29-1.23.64 1.66.24 2.88.12 3.18a4.65 4.65 0 0 1 1.23 3.22c0 4.61-2.8 5.63-5.48 5.92.42.36.81 1.1.81 2.22l-.01 3.29c0 .31.2.69.82.57A12 12 0 0 0 12 .3Z"/></svg></a></div><starlight-theme-select data-astro-cid-smhvfpqh="true"><label style="--sl-select-width: 6.25em" data-astro-cid-2z5xp7gb><span class="sr-only" data-astro-cid-2z5xp7gb>Select theme</span><span class="icon label-icon" data-astro-cid-2z5xp7gb><svg class="sl-theme-icon-dark" data-astro-cid-smhvfpqh="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M21.64 13a1 1 0 0 0-1.05-.14 8.049 8.049 0 0 1-3.37.73 8.15 8.15 0 0 1-8.14-8.1 8.59 8.59 0 0 1 .25-2A1 1 0 0 0 8 2.36a10.14 10.14 0 1 0 14 11.69 1 1 0 0 0-.36-1.05Zm-9.5 6.69A8.14 8.14 0 0 1 7.08 5.22v.27a10.15 10.15 0 0 0 10.14 10.14 9.784 9.784 0 0 0 2.1-.22 8.11 8.11 0 0 1-7.18 4.32v-.04Z"/></svg><svg class="sl-theme-icon-light" data-astro-cid-smhvfpqh="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M5 12a1 1 0 0 0-1-1H3a1 1 0 0 0 0 2h1a1 1 0 0 0 1-1Zm.64 5-.71.71a1 1 0 0 0 0 1.41 1 1 0 0 0 1.41 0l.71-.71A1 1 0 0 0 5.64 17ZM12 5a1 1 0 0 0 1-1V3a1 1 0 0 0-2 0v1a1 1 0 0 0 1 1Zm5.66 2.34a1 1 0 0 0 .7-.29l.71-.71a1 1 0 1 0-1.41-1.41l-.66.71a1 1 0 0 0 0 1.41 1 1 0 0 0 .66.29Zm-12-.29a1 1 0 0 0 1.41 0 1 1 0 0 0 0-1.41l-.71-.71a1.004 1.004 0 1 0-1.43 1.41l.73.71ZM21 11h-1a1 1 0 0 0 0 2h1a1 1 0 0 0 0-2Zm-2.64 6A1 1 0 0 0 17 18.36l.71.71a1 1 0 0 0 1.41 0 1 1 0 0 0 0-1.41l-.76-.66ZM12 6.5a5.5 5.5 0 1 0 5.5 5.5A5.51 5.51 0 0 0 12 6.5Zm0 9a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Zm0 3.5a1 1 0 0 0-1 1v1a1 1 0 0 0 2 0v-1a1 1 0 0 0-1-1Z"/></svg><svg class="sl-theme-icon-auto" data-astro-cid-smhvfpqh="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M21 14h-1V7a3 3 0 0 0-3-3H7a3 3 0 0 0-3 3v7H3a1 1 0 0 0-1 1v2a3 3 0 0 0 3 3h14a3 3 0 0 0 3-3v-2a1 1 0 0 0-1-1ZM6 7a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v7H6V7Zm14 10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-1h16v1Z"/></svg></span><select autocomplete="off" data-astro-cid-2z5xp7gb><option value="dark" data-astro-cid-2z5xp7gb>Dark</option><option value="light" data-astro-cid-2z5xp7gb>Light</option><option value="auto" selected data-astro-cid-2z5xp7gb>Auto</option></select><svg class="icon caret" data-astro-cid-2z5xp7gb="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M17 9.17a1 1 0 0 0-1.41 0L12 12.71 8.46 9.17a1 1 0 1 0-1.41 1.42l4.24 4.24a1.002 1.002 0 0 0 1.42 0L17 10.59a1.002 1.002 0 0 0 0-1.42Z"/></svg></label></starlight-theme-select><script>(() => {
+		const theme = (typeof localStorage !== 'undefined' && localStorage.getItem('starlight-theme'));
+		if (theme) document.querySelectorAll('starlight-theme-select select').forEach((s) => { s.value = theme; });
+	})();</script></div></div></div></sl-sidebar-pane></nav><div class="main-frame" data-astro-cid-yntsjkba><script type="module">var e=document.getElementById(`starlight__sidebar`),t=e?.querySelector(`sl-sidebar-state-persist`),n=`sl-sidebar-state`,r=()=>{let r=[],i=t?.dataset.hash||``;try{let e=sessionStorage.getItem(n),t=JSON.parse(e||`{}`);Array.isArray(t.open)&&t.hash===i&&(r=t.open)}catch{}return{hash:i,open:r,scroll:e?.scrollTop||0}},i=e=>{try{sessionStorage.setItem(n,JSON.stringify(e))}catch{}},a=()=>i(r()),o=(e,t)=>{let n=r();n.open[t]=e,i(n)};t?.addEventListener(`click`,e=>{if(!(e.target instanceof Element))return;let t=e.target.closest(`summary`)?.closest(`details`);if(!t)return;let n=t.querySelector(`sl-sidebar-restore`),r=parseInt(n?.dataset.index||``);isNaN(r)||o(!t.open,r)}),addEventListener(`visibilitychange`,()=>{document.visibilityState===`hidden`&&a()});</script><div class="lg:sl-flex" data-astro-cid-lrzkfocr><div class="main-pane" data-astro-cid-lrzkfocr><main data-pagefind-body lang="en" dir="ltr" data-astro-cid-g5ptsecz><div class="content-panel" data-astro-cid-a7po4psb><div class="sl-container" data-astro-cid-a7po4psb><h1 id="_top" data-astro-cid-bebwqqxs>TI F2 RF core SWI &amp; pending-table errata</h1></div></div><div class="content-panel" data-astro-cid-a7po4psb><div class="sl-container" data-astro-cid-a7po4psb><div class="sl-markdown-content"><p><strong>Affected:</strong> Stock TI Z-Stack 3.x on TI SimpleLink F2 coordinators (Zigbee2MQTT <code dir="auto">zstack</code> / Home Assistant ZHA <code dir="auto">zigpy-znp</code>).<br>
+<strong>Resolved in:</strong> <a href="/hardware/supported-devices/">SMLIGHT ZeroStack v1.0.0</a> on all supported SMLIGHT SLZB and SMHUB adapters.</p>
+<hr>
+<div class="sl-heading-wrapper level-h2"><h2 id="1-architecture-of-the-simplelink-f2-dual-core-radio-interface">1. Architecture of the SimpleLink F2 Dual-Core Radio Interface</h2><a class="sl-anchor-link" href="#1-architecture-of-the-simplelink-f2-dual-core-radio-interface"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “1. Architecture of the SimpleLink F2 Dual-Core Radio Interface”</span></a></div>
+<p>On Texas Instruments SimpleLink F2 devices (CC2652P, CC2652P7 / CC1352P7, and CC2674P10), the IEEE 802.15.4 MAC is split across two asymmetric processor cores:</p>
+<ol>
+<li><strong>Main Application MCU (ARM Cortex-M4F / Cortex-M33 @ 48 MHz)</strong>: Runs the Zigbee PRO R23 stack, dynamic memory manager, security engine, and serial RPC transport.</li>
+<li><strong>Autonomous RF Core (ARM Cortex-M0 Command &amp; Packet Engine — CPE)</strong>: Executes time-critical IEEE 802.15.4 operations (192 µs Auto-ACK turnaround, hardware pending-frame lookup, CSMA/CA backoff, and inline AES-128 security) using chained command structures in shared SRAM dispatched via the <code dir="auto">RF_postCmd()</code> / <code dir="auto">RF_scheduleCmd()</code> doorbell interface (<code dir="auto">RFC_DBELL</code>).</li>
+</ol>
+<p>Under high coordinator load (large populations of sleepy ZEDs polling concurrently with source-routed unicasts and group broadcasts), low-level race conditions between the main MCU TI-RTOS (<code dir="auto">HwiP</code> / <code dir="auto">SwiP</code>) layer and the Cortex-M0 RF Core cause stock Z-Stack firmware to stall or drop frames.</p>
+<hr>
+<div class="sl-heading-wrapper level-h2"><h2 id="2-radio-command-completion-software-interrupt-starvation--state-lockup">2. Radio Command Completion Software Interrupt Starvation &amp; State Lockup</h2><a class="sl-anchor-link" href="#2-radio-command-completion-software-interrupt-starvation--state-lockup"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “2. Radio Command Completion Software Interrupt Starvation &amp; State Lockup”</span></a></div>
+<div class="sl-heading-wrapper level-h3"><h3 id="phenomenon">Phenomenon</h3><a class="sl-anchor-link" href="#phenomenon"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Phenomenon”</span></a></div>
+<p>Under heavy bidirectional RF traffic or immediately following an Energy Detect (ED) scan / frequency synthesizer recalibration, the MAC TX state machine or radio command queue permanently stalls. Every subsequent outbound packet either times out or returns <code dir="auto">0xe1: MAC_CHANNEL_ACCESS_FAILURE</code> (225) / <code dir="auto">0x11: BUFFER_FULL</code> (17).</p>
+<div class="sl-heading-wrapper level-h3"><h3 id="silicon--driver-root-cause">Silicon &amp; Driver Root Cause</h3><a class="sl-anchor-link" href="#silicon--driver-root-cause"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Silicon &amp; Driver Root Cause”</span></a></div>
+<p>In legacy radio driver integrations, when a foreground IEEE 802.15.4 command chain (<code dir="auto">CMD_IEEE_CSMA</code> → <code dir="auto">CMD_IEEE_TX</code> → <code dir="auto">CMD_IEEE_RX_ACK</code>) finishes on the Cortex-M0 CPE, the hardware raises the <code dir="auto">RFC_CPE_0</code> interrupt (<code dir="auto">HwiP</code>):</p>
+<ol>
+<li>The interrupt handler reads the CPE interrupt flags, clears command completion flags, and posts the completion event to the RF Software Interrupt (<code dir="auto">SwiP</code>).</li>
+<li>If a preemptive foreground abort or a synthesizer error callback races with the final microsecond of <code dir="auto">CMD_IEEE_RX_ACK</code> completion while <code dir="auto">SwiP</code> scheduling is temporarily disabled, the command completion transition can complete before the upper MAC callback receives its terminal event notification.</li>
+<li>Because the upper MAC state machine waits deterministically for the terminal callback to re-arm the background <code dir="auto">CMD_IEEE_RX</code> state, missing the completion transition leaves the MAC TX pipeline stuck indefinitely.</li>
+</ol>
+<div class="sl-heading-wrapper level-h3"><h3 id="zerostack-resolution">ZeroStack Resolution</h3><a class="sl-anchor-link" href="#zerostack-resolution"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “ZeroStack Resolution”</span></a></div>
+<p><strong><a href="https://smlight.tech/software/zerostack">SMLIGHT ZeroStack</a></strong> enforces <strong>self-healing receiver and synthesizer state recovery</strong> (<strong>Zero Freeze-Ups</strong>), deterministically reconciling background <code dir="auto">CMD_IEEE_RX</code> receive pipelines across every foreground CSMA/TX termination, Energy Detect scan, and synthesizer transition (0 crashes across 3,255 MAC boundary/fuzz vectors).</p>
+<hr>
+<div class="sl-heading-wrapper level-h2"><h2 id="3-nested-critical-section-hazards-interrupt-masking-vs-rf-doorbell--nvram">3. Nested Critical Section Hazards (Interrupt Masking vs. RF Doorbell &amp; NVRAM)</h2><a class="sl-anchor-link" href="#3-nested-critical-section-hazards-interrupt-masking-vs-rf-doorbell--nvram"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “3. Nested Critical Section Hazards (Interrupt Masking vs. RF Doorbell &amp; NVRAM)”</span></a></div>
+<div class="sl-heading-wrapper level-h3"><h3 id="phenomenon-1">Phenomenon</h3><a class="sl-anchor-link" href="#phenomenon-1"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Phenomenon”</span></a></div>
+<p>Intermittent hard lockups, missed UART RX bytes (causing <code dir="auto">SRSP - AF - dataRequestExt after 6000ms</code>), or RF doorbell command rejections during simultaneous UART DMA interrupts and RF ACK reception.</p>
+<div class="sl-heading-wrapper level-h3"><h3 id="silicon--driver-root-cause-1">Silicon &amp; Driver Root Cause</h3><a class="sl-anchor-link" href="#silicon--driver-root-cause-1"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Silicon &amp; Driver Root Cause”</span></a></div>
+<p>Legacy coordinator firmware holds critical sections across O(N) table walks and synchronous flash/radio doorbell operations:</p>
+<ul>
+<li>When the upper stack modifies the NWK indirect table, performs per-frame non-volatile security key lookups (533,156 cycles = 11.11 ms per NWK encrypt; 1,486,228 cycles = 30.96 ms per TCLK miss on aged NV flash), or allocates from a linear first-fit heap (2,550 cycles at 64 heap holes; 10,034 cycles = 209.0 µs for timer start), interrupt latency spikes.</li>
+<li>Masking or delaying execution across millisecond-scale flash scans or NVRAM page compactions causes the main MCU to miss high-baudrate UART RX FIFO watermarks and delays <code dir="auto">RFC_CPE_0</code> ISR servicing past the IEEE 802.15.4 symbol boundary.</li>
+</ul>
+<div class="sl-heading-wrapper level-h3"><h3 id="zerostack-resolution-1">ZeroStack Resolution</h3><a class="sl-anchor-link" href="#zerostack-resolution-1"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “ZeroStack Resolution”</span></a></div>
+<p>ZeroStack eliminates O(N) linear heap scans and slow per-frame flash reads via:</p>
+<ul>
+<li><strong>Constant-Time O(1) Memory Allocator &amp; Heap-Independent Timers</strong>: <strong>218 CPU cycles (4.5 µs)</strong> per allocation at 64 heap holes (<strong>11.7× faster</strong>) and <strong>1,448 cycles (30.2 µs)</strong> per timer start (<strong>6.9× faster</strong>).</li>
+<li><strong>Constant-Time O(1) In-RAM Security Engine</strong>: <strong>3,968 cycles (82.7 µs)</strong> per NWK encrypt (<strong>134.4× faster</strong>, 0 flash reads), <strong>3,824 cycles (79.7 µs)</strong> per NWK decrypt (<strong>139.2× faster</strong>), and <strong>326 cycles (6.8 µs)</strong> per TCLK lookup miss (<strong>4,559× faster</strong>), keeping interrupt latency strictly bounded.</li>
+</ul>
+<hr>
+<div class="sl-heading-wrapper level-h2"><h2 id="4-sleepy-end-device-poll-turnaround--indirect-queue-isolation">4. Sleepy End-Device Poll Turnaround &amp; Indirect Queue Isolation</h2><a class="sl-anchor-link" href="#4-sleepy-end-device-poll-turnaround--indirect-queue-isolation"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “4. Sleepy End-Device Poll Turnaround &amp; Indirect Queue Isolation”</span></a></div>
+<div class="sl-heading-wrapper level-h3"><h3 id="phenomenon-2">Phenomenon</h3><a class="sl-anchor-link" href="#phenomenon-2"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Phenomenon”</span></a></div>
+<p>When large populations of sleepy Zigbee End Devices (Aqara, Sonoff, Tuya ZEDs) poll a CC2652P, CC2652P7 (CC1352P7), or CC2674P10 coordinator, children frequently experience poll timeouts (<code dir="auto">0xe9: MAC_NO_ACK</code> / <code dir="auto">0xf0: MAC_TRANSACTION_EXPIRED</code>) or indirect buffer exhaustion (<code dir="auto">0xf1: MAC_TRANSACTION_OVERFLOW</code>), resulting in child detachment.</p>
+<div class="sl-heading-wrapper level-h3"><h3 id="silicon--driver-root-cause-2">Silicon &amp; Driver Root Cause</h3><a class="sl-anchor-link" href="#silicon--driver-root-cause-2"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Silicon &amp; Driver Root Cause”</span></a></div>
+<p>Under IEEE 802.15.4 indirect transmission, when a sleepy End Device transmits a <code dir="auto">MAC_DATA_REQ</code> poll, the coordinator must acknowledge with <code dir="auto">Frame Pending (FP) = 1</code> and dequeue, encrypt, and transmit the held indirect packet before the sleepy child’s <code dir="auto">macMaxFrameTotalWaitTime</code> receive window closes.</p>
+<ol>
+<li>If hardware pending-frame state updates race with background <code dir="auto">CMD_IEEE_RX</code> transitions (such as channel calibration or foreground TX completion), pending-frame state can desynchronize from the software indirect queue.</li>
+<li>On legacy Z-Stack, O(N⋅P) flash security scans (11.11 ms per NWK encrypt, 30.96 ms per TCLK miss), synchronous NVRAM page compactions, and 3.00 s broadcast echo stalls block the upper MAC so the indirect frame is transmitted after the ZED has already timed out and powered down its radio.</li>
+<li>Furthermore, when multiple sleeping or offline ZEDs stop polling, unpaced indirect frames can exhaust the shared coordinator buffer pool (<code dir="auto">0xf1: MAC_TRANSACTION_OVERFLOW</code> / <code dir="auto">0x11: BUFFER_FULL</code>).</li>
+</ol>
+<div class="sl-heading-wrapper level-h3"><h3 id="zerostack-resolution-2">ZeroStack Resolution</h3><a class="sl-anchor-link" href="#zerostack-resolution-2"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “ZeroStack Resolution”</span></a></div>
+<p><strong><a href="https://smlight.tech/software/zerostack">SMLIGHT ZeroStack</a></strong> eliminates sleepy-child poll dropouts (<code dir="auto">0xe9: MAC_NO_ACK</code> / <code dir="auto">0xf0: MAC_TRANSACTION_EXPIRED</code>) and indirect buffer exhaustion (<code dir="auto">0xf1: MAC_TRANSACTION_OVERFLOW</code> / <code dir="auto">0x11: BUFFER_FULL</code>) through two architectural invariants:</p>
+<ol>
+<li><strong>Zero Flash-Read Stalls During Sleepy Poll Turnaround Windows</strong>:
+<ul>
+<li>ZeroStack executes NWK encryption in <strong>82.7 µs (3,968 cycles, 0 flash reads — 134.4× faster)</strong>, TCLK resolution in <strong>6.8 µs (326 cycles — 4,559× faster)</strong>, and runs storage cleanup only when the radio is idle—ensuring queued indirect packets are dequeued and transmitted immediately while the polling ZED is still awake.</li>
+</ul>
+</li>
+<li><strong>Per-Child &amp; Global Indirect Queue Quota Isolation (<strong>Zero Battery-Device Bottlenecks</strong>)</strong>:
+<ul>
+<li>ZeroStack enforces bounded per-child and global indirect queue reservations backed by O(1) 218-cycle memory allocation, guaranteeing that unresponsive battery sensors never starve active mesh traffic.</li>
+</ul>
+</li>
+</ol>
+<hr>
+<div class="sl-heading-wrapper level-h2"><h2 id="5-complete-on-silicon-subsystem-benchmark-reference-cc1352p7--480-mhz">5. Complete On-Silicon Subsystem Benchmark Reference (CC1352P7 @ 48.0 MHz)</h2><a class="sl-anchor-link" href="#5-complete-on-silicon-subsystem-benchmark-reference-cc1352p7--480-mhz"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “5. Complete On-Silicon Subsystem Benchmark Reference (CC1352P7 @ 48.0 MHz)”</span></a></div>
+<p>All measurements below were captured directly from the ARM Cortex-M4F <code dir="auto">DWT-&gt;CYCCNT</code> hardware cycle counter (20.83 ns resolution at 48.0 MHz, 115,200 baud) on identical <strong>TI SimpleLink CC1352P7</strong> silicon across multi-dimensional load axes (S ∈ [0, 299] peer slots, D ∈ [0, 256] NVM flash log depth, k ∈ [0, 64] heap fragmentation holes, T ∈ [0, 39] active timers, and Q ∈ [0, 64] queued task messages).</p>
+<div class="sl-heading-wrapper level-h3"><h3 id="51-non-volatile-memory-nvm--per-packet-key-retrieval-dwt-cyccnt-cycles">5.1 Non-Volatile Memory (NVM) &amp; Per-Packet Key Retrieval (<code dir="auto">DWT-&gt;CYCCNT</code> Cycles)</h3><a class="sl-anchor-link" href="#51-non-volatile-memory-nvm--per-packet-key-retrieval-dwt-cyccnt-cycles"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “5.1 Non-Volatile Memory (NVM) &amp; Per-Packet Key Retrieval (DWT-&gt;CYCCNT Cycles)”</span></a></div>
+<table>
+<thead>
+<tr>
+<th style="text-align: left">Operation / Workload</th>
+<th style="text-align: left">Legacy Reference Stack</th>
+<th style="text-align: left">SMLIGHT ZeroStack</th>
+<th style="text-align: left">Hardware Analysis</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left"><strong>Stack Key Read (D = 0, fresh log)</strong></td>
+<td style="text-align: left">2,347 (48.9 µs)</td>
+<td style="text-align: left"><strong>302 (6.3 µs)</strong></td>
+<td style="text-align: left"><strong>7.8× faster</strong> even when the record sits at the very top of flash.</td>
+</tr>
+<tr>
+<td style="text-align: left"><strong>Stack Key Read (D = 150 newer records)</strong></td>
+<td style="text-align: left">64,817 (1.35 ms, +416/rec)</td>
+<td style="text-align: left"><strong>303 (6.3 µs)</strong></td>
+<td style="text-align: left"><strong>213.9× faster.</strong> Strictly O(1); legacy cost scales linearly with flash traffic.</td>
+</tr>
+<tr>
+<td style="text-align: left"><strong>Write Unchanged Data (2 B / 20 B / 100 B)</strong></td>
+<td style="text-align: left">19.1k / 35.3k / 100.7k (100,714 cyc)</td>
+<td style="text-align: left"><strong>2.0k / 2.3k / 3.8k (3,770 cyc)</strong></td>
+<td style="text-align: left"><strong>Up to 26.7× faster.</strong> ZeroStack writes <strong>0 bytes</strong> to flash when data is unchanged (48/48 writes; legacy appended on 48/48).</td>
+</tr>
+<tr>
+<td style="text-align: left"><strong>Write Changed Data (2 B / 20 B / 100 B)</strong></td>
+<td style="text-align: left">19.1k / 35.4k / 102.2k</td>
+<td style="text-align: left">20.1k / 37.0k / 104.8k</td>
+<td style="text-align: left">Physical flash programming time dominates when bytes genuinely mutate (+3–5% for integrity verification).</td>
+</tr>
+<tr>
+<td style="text-align: left"><strong>General Item Read (Across D = 0..256)</strong></td>
+<td style="text-align: left">581 – 14,303 (flash walk)</td>
+<td style="text-align: left"><strong>1,696 – 1,724 (flat)</strong></td>
+<td style="text-align: left">Flat across D = 0..256 regardless of log position.</td>
+</tr>
+<tr>
+<td style="text-align: left"><strong>First Flash Page Compaction Threshold</strong></td>
+<td style="text-align: left"><strong>Write #69</strong></td>
+<td style="text-align: left"><strong>Write #1,013</strong></td>
+<td style="text-align: left"><strong>14.7× more mutations</strong> before compaction; zero wear on idempotent writes.</td>
+</tr>
+</tbody>
+</table>
+<div class="sl-heading-wrapper level-h3"><h3 id="52-trust-center-link-key-tclk-resolution-300-entry-table">5.2 Trust Center Link Key (TCLK) Resolution (300-Entry Table)</h3><a class="sl-anchor-link" href="#52-trust-center-link-key-tclk-resolution-300-entry-table"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “5.2 Trust Center Link Key (TCLK) Resolution (300-Entry Table)”</span></a></div>
+<table>
+<thead>
+<tr>
+<th style="text-align: left">Lookup Scenario</th>
+<th style="text-align: left">Legacy Reference Stack (Cycles / Time)</th>
+<th style="text-align: left">SMLIGHT ZeroStack (Cycles / Time)</th>
+<th style="text-align: left">Measured Speedup</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left"><strong>Hit, newest record (Slot 0)</strong></td>
+<td style="text-align: left">2,961 – 2,963 (61.7 µs)</td>
+<td style="text-align: left"><strong>417 (8.7 µs)</strong></td>
+<td style="text-align: left"><strong>7.1× faster</strong></td>
+</tr>
+<tr>
+<td style="text-align: left"><strong>Hit, newest record (Slot 299)</strong></td>
+<td style="text-align: left">2,962 – 2,963 (61.7 µs)</td>
+<td style="text-align: left"><strong>324 (6.75 µs)</strong></td>
+<td style="text-align: left"><strong>9.1× faster</strong></td>
+</tr>
+<tr>
+<td style="text-align: left"><strong>Hit, oldest record measured (age 383)</strong></td>
+<td style="text-align: left">620,396 (12.92 ms)</td>
+<td style="text-align: left"><strong>324 (6.75 µs)</strong></td>
+<td style="text-align: left"><strong>1,915× faster</strong></td>
+</tr>
+<tr>
+<td style="text-align: left"><strong>Miss, full 300-entry table (first contact)</strong></td>
+<td style="text-align: left"><strong>1,486,228 (30.96 ms)</strong></td>
+<td style="text-align: left"><strong>326 (6.8 µs)</strong></td>
+<td style="text-align: left"><strong>4,559× faster</strong></td>
+</tr>
+</tbody>
+</table>
+<div class="sl-heading-wrapper level-h3"><h3 id="53-end-to-end-per-frame-nwk--aps-security-dwt-cyccnt-cycles">5.3 End-to-End Per-Frame NWK &amp; APS Security (<code dir="auto">DWT-&gt;CYCCNT</code> Cycles)</h3><a class="sl-anchor-link" href="#53-end-to-end-per-frame-nwk--aps-security-dwt-cyccnt-cycles"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “5.3 End-to-End Per-Frame NWK &amp; APS Security (DWT-&gt;CYCCNT Cycles)”</span></a></div>
+<table>
+<thead>
+<tr>
+<th style="text-align: left">Security Workload</th>
+<th style="text-align: left">Legacy Reference Stack</th>
+<th style="text-align: left">SMLIGHT ZeroStack</th>
+<th style="text-align: left">Operational Impact</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left"><strong>NWK Encrypt (D = 0)</strong></td>
+<td style="text-align: left">8,558 (178.3 µs)</td>
+<td style="text-align: left"><strong>3,980 (82.9 µs)</strong></td>
+<td style="text-align: left"><strong>2.15× faster</strong> at zero flash depth.</td>
+</tr>
+<tr>
+<td style="text-align: left"><strong>NWK Encrypt (D = 150)</strong></td>
+<td style="text-align: left"><strong>533,156 (11.11 ms)</strong></td>
+<td style="text-align: left"><strong>3,968 (82.7 µs)</strong></td>
+<td style="text-align: left"><strong>134.4× faster.</strong> Strictly flat (0 flash reads/packet).</td>
+</tr>
+<tr>
+<td style="text-align: left"><strong>NWK Decrypt (D = 0)</strong></td>
+<td style="text-align: left">8,091 (168.6 µs)</td>
+<td style="text-align: left"><strong>3,840 (80.0 µs)</strong></td>
+<td style="text-align: left"><strong>2.11× faster</strong> at zero flash depth.</td>
+</tr>
+<tr>
+<td style="text-align: left"><strong>NWK Decrypt (D = 150)</strong></td>
+<td style="text-align: left"><strong>532,182 (11.09 ms)</strong></td>
+<td style="text-align: left"><strong>3,824 (79.7 µs)</strong></td>
+<td style="text-align: left"><strong>139.2× faster.</strong> Legacy coordinator caps at ~45 routed pkt/s vs <strong>&gt;6,100 pkt/s</strong> (162 µs / hop).</td>
+</tr>
+<tr>
+<td style="text-align: left"><strong>APS TX Encrypt (Slot 0 -&gt; 299, D=0..100)</strong></td>
+<td style="text-align: left">52,909 → <strong>409,301 (8.53 ms)</strong></td>
+<td style="text-align: left"><strong>5,410 → 5,424 (0.113 ms)</strong></td>
+<td style="text-align: left"><strong>Up to 75.5× faster</strong> and invariant to flash log order.</td>
+</tr>
+<tr>
+<td style="text-align: left"><strong>Device Authentication Check (Slot 0 -&gt; 299)</strong></td>
+<td style="text-align: left">1,656 → 42,243 (880 µs)</td>
+<td style="text-align: left"><strong>181 → 179 (3.7 µs)</strong></td>
+<td style="text-align: left"><strong>236× faster</strong> at 300 nodes; flat by slot (legacy ~136 cycles/slot).</td>
+</tr>
+</tbody>
+</table>
+<div class="sl-heading-wrapper level-h3"><h3 id="54-dynamic-heap-allocation-malloc--free-timers-queues--host-serial">5.4 Dynamic Heap Allocation (<code dir="auto">malloc</code> / <code dir="auto">free</code>), Timers, Queues &amp; Host Serial</h3><a class="sl-anchor-link" href="#54-dynamic-heap-allocation-malloc--free-timers-queues--host-serial"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “5.4 Dynamic Heap Allocation (malloc / free), Timers, Queues &amp; Host Serial”</span></a></div>
+<table>
+<thead>
+<tr>
+<th style="text-align: left">Subsystem / State</th>
+<th style="text-align: left">Legacy Reference Stack</th>
+<th style="text-align: left">SMLIGHT ZeroStack</th>
+<th style="text-align: left">Speedup / Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left"><strong>Heap <code dir="auto">malloc</code> / <code dir="auto">free</code> (k = 0 holes)</strong></td>
+<td style="text-align: left">310 / 84 cyc</td>
+<td style="text-align: left"><strong>225</strong> / 200 cyc</td>
+<td style="text-align: left"><strong>1.38× faster</strong> baseline allocation.</td>
+</tr>
+<tr>
+<td style="text-align: left"><strong>Heap <code dir="auto">malloc</code> / <code dir="auto">free</code> (k = 16 holes)</strong></td>
+<td style="text-align: left">869 / 82 cyc</td>
+<td style="text-align: left"><strong>218</strong> / 175 cyc</td>
+<td style="text-align: left"><strong>3.99× faster</strong> <code dir="auto">malloc</code>.</td>
+</tr>
+<tr>
+<td style="text-align: left"><strong>Heap <code dir="auto">malloc</code> / <code dir="auto">free</code> (k = 32 holes)</strong></td>
+<td style="text-align: left">1,430 / 82 cyc</td>
+<td style="text-align: left"><strong>220</strong> / 175 cyc</td>
+<td style="text-align: left"><strong>6.50× faster</strong> <code dir="auto">malloc</code>.</td>
+</tr>
+<tr>
+<td style="text-align: left"><strong>Heap <code dir="auto">malloc</code> / <code dir="auto">free</code> (k = 64 holes)</strong></td>
+<td style="text-align: left"><strong>2,550</strong> / 82 cyc</td>
+<td style="text-align: left"><strong>218</strong> / 175 cyc</td>
+<td style="text-align: left"><strong>11.7× faster</strong> <code dir="auto">malloc</code> (0 vs ~35 cycles/hole).</td>
+</tr>
+<tr>
+<td style="text-align: left"><strong>Timer Start (T = 0 → 39, clean heap)</strong></td>
+<td style="text-align: left">2,652 → 5,844 cyc</td>
+<td style="text-align: left"><strong>912 → 1,447 cyc</strong></td>
+<td style="text-align: left"><strong>4.04× faster</strong> at 39 active timers (legacy performs 2 heap allocs/start).</td>
+</tr>
+<tr>
+<td style="text-align: left"><strong>Timer Start (T = 0 → 39, 64 heap holes)</strong></td>
+<td style="text-align: left">6,894 → <strong>10,034 cyc (209.0 µs)</strong></td>
+<td style="text-align: left"><strong>930 → 1,448 cyc (30.2 µs)</strong></td>
+<td style="text-align: left"><strong>6.93× faster.</strong> Unaffected by heap fragmentation.</td>
+</tr>
+<tr>
+<td style="text-align: left"><strong>Timer Stop (T = 0 → 39 active timers)</strong></td>
+<td style="text-align: left">515 → 1,370 cyc</td>
+<td style="text-align: left"><strong>450 → 1,050 cyc</strong></td>
+<td style="text-align: left"><strong>1.30× faster</strong> at high timer load.</td>
+</tr>
+<tr>
+<td style="text-align: left"><strong>Task <code dir="auto">msgSend</code> (Q = 0 → 64 queued msgs)</strong></td>
+<td style="text-align: left">497 → <strong>935 cyc</strong> (+7/msg)</td>
+<td style="text-align: left"><strong>364 → 322 cyc (Flat)</strong></td>
+<td style="text-align: left"><strong>2.90× faster</strong> at Q=64; strictly O(1) enqueue.</td>
+</tr>
+<tr>
+<td style="text-align: left"><strong>Task <code dir="auto">msgReceive</code> (Q = 0 → 64 queued msgs)</strong></td>
+<td style="text-align: left">383 → 628 cyc</td>
+<td style="text-align: left"><strong>168 → 333 cyc</strong></td>
+<td style="text-align: left"><strong>2.28× faster</strong> at Q=0, <strong>1.89×</strong> at Q=64.</td>
+</tr>
+<tr>
+<td style="text-align: left"><strong>Host Serial <code dir="auto">SYS_PING</code> (last RX byte to reply TX)</strong></td>
+<td style="text-align: left">Legacy baseline</td>
+<td style="text-align: left"><strong>53% fewer total cycles</strong></td>
+<td style="text-align: left"><strong>53% fewer total cycles; 83% faster reply path.</strong></td>
+</tr>
+<tr>
+<td style="text-align: left"><strong>Host Serial 240 B Frame (last RX byte to reply TX)</strong></td>
+<td style="text-align: left">24,404 cyc</td>
+<td style="text-align: left"><strong>12,784 cyc</strong></td>
+<td style="text-align: left"><strong>48% fewer cycles</strong> on maximum-length ZNP frames.</td>
+</tr>
+</tbody>
+</table></div><footer class="sl-flex" data-astro-cid-ddtxxk7k><div class="meta sl-flex" data-astro-cid-ddtxxk7k></div><div class="pagination-links print:hidden" dir="ltr" data-astro-cid-b5raizh3><a href="/diagnostics/z2m-zha-adapter-connect-sys-ping-timeout-warm-reset/" rel="prev" data-astro-cid-b5raizh3><svg data-astro-cid-b5raizh3="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.5rem;" data-astro-cid-hkc32dio><path d="M17 11H9.41l3.3-3.29a1.004 1.004 0 1 0-1.42-1.42l-5 5a1 1 0 0 0-.21.33 1 1 0 0 0 0 .76 1 1 0 0 0 .21.33l5 5a1.002 1.002 0 0 0 1.639-.325 1 1 0 0 0-.219-1.095L9.41 13H17a1 1 0 0 0 0-2Z"/></svg><span data-astro-cid-b5raizh3>Previous<br data-astro-cid-b5raizh3><span class="link-title" data-astro-cid-b5raizh3>SYS ping 6000ms timeout &amp; SYS_RESET_IND</span></span></a><a href="/hardware/supported-devices/" rel="next" data-astro-cid-b5raizh3><svg data-astro-cid-b5raizh3="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.5rem;" data-astro-cid-hkc32dio><path d="M17.92 11.62a1.001 1.001 0 0 0-.21-.33l-5-5a1.003 1.003 0 1 0-1.42 1.42l3.3 3.29H7a1 1 0 0 0 0 2h7.59l-3.3 3.29a1.002 1.002 0 0 0 .325 1.639 1 1 0 0 0 1.095-.219l5-5a1 1 0 0 0 .21-.33 1 1 0 0 0 0-.76Z"/></svg><span data-astro-cid-b5raizh3>Next<br data-astro-cid-b5raizh3><span class="link-title" data-astro-cid-b5raizh3>Supported devices</span></span></a></div></footer></div></div></main></div></div></div></div></body></html>

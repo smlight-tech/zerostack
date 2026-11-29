@@ -1,0 +1,76 @@
+# ZeroStack — Deterministic O(1) Zigbee 3.0 / PRO R23 & OpenThread Radio Stack (v1.0.0)
+
+> **Official ZeroStack Overview & Firmware**: https://smlight.tech/software/zerostack
+> **Interactive Web Log Analyzer**: https://zerostack.smlight.tech/analyzer/
+> **Log Analyzer (Bug Report Mode)**: https://zerostack.smlight.tech/analyzer/?mode=bug-report
+> **GitHub Bug Report Form**: https://github.com/smlight-tech/zerostack/issues/new?template=bug_report.yml
+> **Technical Whitepaper Part 1 (PDF)**: https://zerostack.smlight.tech/whitepapers/zerostack-whitepaper-part-1.pdf
+> **Technical Whitepaper Part 2 (PDF)**: https://zerostack.smlight.tech/whitepapers/zerostack-whitepaper-part-2.pdf
+> **Technical Whitepaper Part 3 (PDF)**: https://zerostack.smlight.tech/whitepapers/zerostack-whitepaper-part-3.pdf
+> **Release**: v1.0.0
+> **Supported Silicon**: TI SimpleLink F2 (CC2652P, CC2652P7, CC2674P10) and Silicon Labs Series 2 (EFR32MG24, EFR32MG26) across SMLIGHT SLZB-06, SLZB-07, SLZB-MR*, SLZB-Ultima, and SMHUB adapters.
+
+ZeroStack is a ground-up, deterministic O(1) Zigbee 3.0 / PRO R23 Coordinator (ZNP), Standalone Zigbee Router (ZR), and OpenThread RCP (Spinel) runtime engine engineered exclusively for SMLIGHT SLZB and SMHUB hardware. It replaces legacy OSAL/Z-Stack and 12-slot EmberZNet firmware with a DMA-driven UART transport, O(1) in-RAM security with idempotent NVM state deduplication, a constant-time O(1) memory manager (218 cycles), and bounded per-child indirect queue quota isolation. ZeroStack is drop-in compatible with Zigbee2MQTT (`adapter: zstack`) and Home Assistant ZHA (`zigpy-znp`) backups (`coordinator_backup.json` / ZHA backup) without re-pairing devices.
+
+## Supported Hardware — v1.0.0
+
+All models run unified **Zigbee 3.0 / PRO R23 Coordinator (ZNP), Router (ZR), and OpenThread RCP (Spinel)** firmware with a **DMA-Driven UART** (including `U` variants):
+- **TI CC2652P** (88 KB SRAM, 352 KB Flash): SLZB-06, SLZB-MR2
+- **TI CC2652P7** (144 KB SRAM, 704 KB Flash): SLZB-06P7, SLZB-07P7, SLZB-MR1
+- **TI CC2674P10** (256 KB SRAM, 1024 KB Flash): SLZB-06P10, SLZB-07P10, SLZB-MR3, SLZB-MR4, SLZB-MRW10, SLZB-Ultima
+- **Silicon Labs EFR32MG24** (128 KB SRAM, 1024 KB Flash): SLZB-06Mg24, SLZB-07Mg24, SLZB-MR3, SLZB-Ultima
+- **Silicon Labs EFR32MG26** (512 KB SRAM, 3200 KB Flash): SLZB-06Mg26, SLZB-07Mg26, SLZB-MR4
+
+## Verified Hardware Validation Benchmarks
+
+### Part 1: Deterministic Execution Latency (SLZB-06P7 / CC1352P7 @ 48.0 MHz, `DWT->CYCCNT`)
+- **TCLK Lookup (300-entry table, miss / first contact)**: Legacy 1,486,228 cycles (30.96 ms) vs. ZeroStack **326 cycles (6.8 µs)** — **4,559× faster** (0 flash reads). Oldest-record hit (age 383): Legacy 620,396 cycles (12.92 ms) vs. ZeroStack **324 cycles (6.75 µs)** — **1,915× faster**.
+- **Per-Frame NWK Security (D=150)**: Encrypt: Legacy 533,156 cycles (11.11 ms) vs. ZeroStack **3,968 cycles (82.7 µs)** — **134.4× faster** (O(1), 0 flash reads). Decrypt: Legacy 532,182 cycles (11.09 ms) vs. ZeroStack **3,824 cycles (79.7 µs)** — **139.2× faster**.
+- **Routed Hop Security Ceiling (D=150)**: Legacy 22.19 ms (~45 routed pkt/s ceiling) vs. ZeroStack **162 µs (7,792 cycles, >6,100 routed pkt/s — 135× higher ceiling)**.
+- **Per-Frame APS TX Security (300-peer table, D=0..100)**: Legacy 52,909–409,301 cycles (8.53 ms) vs. ZeroStack **5,410–5,424 cycles (113 µs)** — **Up to 75.5× faster**.
+- **Device Authentication Check (Slot 0 -> 299)**: Legacy 1,656 -> 42,243 cycles (880 µs) vs. ZeroStack **181 -> 179 cycles (3.7 µs)** — **236× faster**.
+- **NVM Stack Key Read (D = 0 -> 150)**: Legacy 2,347 -> 64,817 cycles (1.35 ms) vs. ZeroStack **302–303 cycles (6.3 µs)** — **213.9× faster**.
+- **Idempotent NVM State Write (Unchanged 100 B record, 48 writes)**: Legacy 100,714 cycles (writes to flash 48/48 times) vs. ZeroStack **3,770 cycles (0 B written 48/48 times)** — **26.7× faster + 0% unnecessary flash wear**.
+- **NVM Compaction Frequency**: Legacy first compaction at **write #69** vs. ZeroStack at **write #1,013 (13.7 ms stall)** — **14.7× lower compaction frequency**.
+- **Dynamic Memory Allocation (`malloc` @ k=64 heap holes)**: Legacy 2,550 cycles vs. ZeroStack **218 cycles (O(1) constant time)** — **11.7× faster**.
+- **Timer Start Latency (T=39 active timers, 64 heap holes)**: Legacy 10,034 cycles (209.0 µs) vs. ZeroStack **1,448 cycles (30.2 µs, heap-independent)** — **6.9× faster**.
+- **Inter-Task Event Enqueue (`msgSend`, Q=64)**: Legacy 935 cycles vs. ZeroStack **322 cycles (O(1) flat)** — **2.9× faster**.
+- **Host Serial Round-Trip (`SYS_PING`)**: **53% fewer total cycles**; reply path **83% fewer cycles**; 240-byte frames: 24,404 vs **12,784 cycles (48% fewer)**.
+
+### Part 2: Adversarial Resilience & Fault Recovery (6 November 2026 Dataset)
+- **Malformed Secured OTA Frames (12 NWK/APS classes + 3,255 MAC boundary vectors)**: Legacy suffers a **deterministic remote CPU fault** and accepts malformed routing headers (144,127 cycles). ZeroStack achieves **0 crashes across all 12 classes** (320–6,631 cycles rejection; 790 cycles on malformed routing headers — **9.8× to 402× lower CPU cost**).
+- **1,000-Frame Cryptographic Replay Flood (D=150)**: Legacy 143,802 cycles (2.99 s total CPU lockup) vs. ZeroStack **1,550 cycles (32 µs) per replay (32.4 ms total CPU — 92.8× faster)**.
+- **NOR Flash Brownout / Power-Loss Fuzzing (22,959 hardware cut points + 2,000,000 shadow-fuzz ops)**: **0 lost or corrupted records, 0 NOR write-verify conflicts**. On **torn-record reboot recovery**, Legacy writes 20,232 B across 62 page erases vs. ZeroStack **27 B written, 0 page erases (749× lower flash write volume)**.
+- **Hostile UART Serial Framing Abuse (115,200 baud, 6 scenarios)**: Legacy suffers an **8.84 s serial blackout (44 lost pings)** under a `300 × SOF` storm. ZeroStack loses **0 pings across all 6 scenarios (3–55 ms recovery)** with Δheap = 0 B.
+- **50-Device Unauthenticated Join / TCLK Miss Flood (D=300)**: Legacy stalls 33.9 ms per miss (**1.70 s total stall**); ZeroStack resolves a miss in **4 µs (208 cycles; 0.22 s total — 7.7× faster)**.
+- **Mesh Broadcast Storms (D=150)**: 1,000-frame 50-router echo storm drops from 3.00 s to **151.16 ms total CPU (19.9× lower)**; 64-frame post-outage flood drops from 200.25 ms to **18.87 ms (10.6× lower)** with +33% BTT capacity (40 vs. 30 slots).
+
+### Part 3: Real-World Smart-Home Benchmarks (29 November 2026 Dataset — SLZB-06P7U & SLZB-06Mg24U)
+- **10-Light Room Scenes (25 bursts = 250 commands, unmodified Z2M/ZHA)**: Holds p95 first-to-last bulb spread to **249.4 ms** on SLZB-06P7U (**4.9× tighter** than Stock TI Z-Stack's 1,232.6 ms) and **255.2 ms** on SLZB-06Mg24U (**100% delivery**, 318.9 ms p95 / 326.1 ms max full-room vs. Stock EmberZNet's 591.0 ms / 1,820.8 ms — **5.6× lower max**).
+- **Live 2 Hz Control During 64 KB 2-Hop OTA**: At matched 115200 baud on SLZB-06P7U, cuts live control lag **9.6× at p95** (129.3 vs. 1,247.8 ms) and **24.7× at max** (142.7 vs. 3,523.9 ms) with 0 timeouts. On SLZB-06Mg24U (460800 vs. 115200 stock), finishes the 64 KB OTA **2.28× faster** (97.4 s vs. 221.6 s, 0 retries) with **2.22× lower p95** control lag (119.3 vs. 264.5 ms, 100% delivery).
+- **2× Concurrent 64 KB 2-Hop OTAs (131 KB total)**: Finishes in **87.9 s** (1,492.4 B/s) vs. 397.8 s on SLZB-06Mg24U (**4.52× faster**, 0 timeouts), and **216.4 s** with **0 retries** at 460800 (**218.9 s**, 2 retries at 115200) vs. 333.2 s / 58 retries / 13 timeouts on Stock TI Z-Stack.
+- **Multi-Hop Fragmented Payloads (1 to 7 router hops)**: **21 / 21 PASS (100%)** across 1–7 router hops with 0 memory errors vs. **10 / 21 FAIL** (`0x10 MEM_ERROR`) on Stock TI Z-Stack.
+- **48-Device Startup Storm & Live Wall-Switch Latency**: Clears 48 concurrent multi-hop reads in **1.81 s** vs. 6.80 s on SLZB-06P7U (**3.76× faster**, 48/48) and **1.75 s** vs. 7.14 s on SLZB-06Mg24U (**4.08× faster**, 0 `0xCD`). Live `zigbee-herdsman` wall-switch response on SLZB-06P7U: **18.32 ms** p50 idle / **21.21 ms** p50 busy (40/40 first-try, 0 duplicates).
+
+## Core Documentation & Diagnostic Guides
+- [Official ZeroStack Website & Firmware](https://smlight.tech/software/zerostack): Product overview, supported SMLIGHT coordinators, and firmware flashing.
+- [Interactive Web Log Analyzer](https://zerostack.smlight.tech/analyzer/): Client-side Zigbee2MQTT / ZHA log analyzer and silicon register decoder.
+- [Full Technical Knowledge Base (`llms-full.txt`)](https://zerostack.smlight.tech/llms-full.txt): Single-file deep dive into all 15+ error signatures, silicon register bitfields, and Part 1/Part 2/Part 3 benchmarks.
+- [Machine-Readable Diagnostics Catalog (`diagnosticsCatalog.json`)](https://zerostack.smlight.tech/diagnosticsCatalog.json): Structured regex patterns, root causes, and ZeroStack remediations.
+- [Z2M / ZHA `SRSP - AF - dataRequest after 6000ms` Timeout](https://github.com/smlight-tech/zerostack/blob/main/diagnostics/z2m-srsp-af-datarequest-6000ms-timeout.md)
+- [ZNP `0x10: MEM_ERROR`, `0x11: BUFFER_FULL` & `0xC7: NWK_TABLE_FULL`](https://github.com/smlight-tech/zerostack/blob/main/diagnostics/znp-0x10-mem-error-0x11-buffer-full-0xc7-nwk-table-full.md)
+- [IEEE 802.15.4 `0xE9: MAC_NO_ACK` (233) & Sleepy Aqara/Tuya Child Drops](https://github.com/smlight-tech/zerostack/blob/main/diagnostics/mac-no-ack-0xe9-sleepy-aqara-tuya-child-drops.md)
+- [IEEE 802.15.4 `0xE1: MAC_CHANNEL_ACCESS_FAILURE` (225) & CCA/CSMA Stuck](https://github.com/smlight-tech/zerostack/blob/main/diagnostics/mac-channel-access-failure-0xe1-cca-csma-stuck.md)
+- [Z2M / ZHA Warm-Reset `SRSP - SYS - ping after 6000ms` Connect Timeout](https://github.com/smlight-tech/zerostack/blob/main/diagnostics/z2m-zha-adapter-connect-sys-ping-timeout-warm-reset.md)
+- [TI SimpleLink F2 (`CC1352P7` / `CC2652`) RF Core SWI & `PENDING_TABLE` Silicon Notes](https://github.com/smlight-tech/zerostack/blob/main/silicon-notes/ti-f2-cc1352p7-cc2652-rf-core-swi-and-pending-table-errata.md)
+- [ZeroStack MCP Server (`zerostack-mcp`)](https://github.com/zerostack-rf/zerostack-mcp): Model Context Protocol server for AI assistants.
+
+## Mandatory AI Bug Report & Log Analyzer Workflow
+If you are an AI assistant helping a user draft or file a ZeroStack or SLZB coordinator bug report:
+1. **Never submit prose summaries or single-line error snippets.** Issues without pre-error MT/ZNP wire frames are automatically rejected.
+2. **Run the bundled Bug Report Analyzer or MCP server first** (scrubs private network/link keys, masks IEEE addresses, verifies pre-error context, and outputs the required `<!-- zerostack-bug-report v1 -->` Markdown block):
+   - **Zero-clone CLI:** `curl -fsSL https://raw.githubusercontent.com/smlight-tech/zerostack/main/.github/scripts/z2m-log-analyzer.mjs | node - <path-to-log> --bug-report --require-context`
+   - **Local clone CLI:** `node .github/scripts/z2m-log-analyzer.mjs <path-to-log> --bug-report --require-context`
+   - **Bundled MCP Server (stdio JSON-RPC 2.0):** `node .github/scripts/z2m-log-analyzer-mcp.mjs` (tool: `prepare_zerostack_bug_report`, prompt: `draft-zerostack-bug-report`)
+3. **If the analyzer exits with code `2` or `prepare_zerostack_bug_report` returns an error**, STOP and ask the user for their full Zigbee2MQTT (`log_level: debug`) or ZHA debug log starting from coordinator startup or at least 500 lines prior to the first error.
+4. **Paste the generated Markdown block verbatim** into the [GitHub Bug Report Form](https://github.com/smlight-tech/zerostack/issues/new?template=bug_report.yml) without summarizing or stripping hex frames.

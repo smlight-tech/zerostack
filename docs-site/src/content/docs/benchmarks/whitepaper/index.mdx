@@ -1,0 +1,58 @@
+---
+title: Engineering whitepaper
+description: Scaling Zigbee 3.0 / PRO R23 beyond the 100-node wall. Deterministic O(1) architecture against legacy O(N) stack scaling, split into three chapters.
+sidebar:
+  order: 1
+---
+
+import { LinkCard, CardGrid, LinkButton } from '@astrojs/starlight/components';
+
+*Scaling Zigbee 3.0 / PRO R23 beyond the 100-node wall: deterministic O(1) architecture vs. legacy O(N) stack scaling.*
+
+Web edition of the ZeroStack engineering whitepaper. Published PDF originals:
+
+<LinkButton href="/whitepapers/zerostack-whitepaper-part-1.pdf" icon="document">Part 1 PDF</LinkButton>
+<LinkButton href="/whitepapers/zerostack-whitepaper-part-2.pdf" icon="document" variant="secondary">Part 2 PDF</LinkButton>
+<LinkButton href="/whitepapers/zerostack-whitepaper-part-3.pdf" icon="document" variant="secondary">Part 3 PDF</LinkButton>
+
+## Chapters
+
+<CardGrid>
+  <LinkCard
+    title="1. Architecture and failure modes"
+    description="ZeroStack v1.0.0 cross-silicon architecture, stock coordinator failure modes on large meshes, and TI / Silicon Labs hardware design."
+    href="/benchmarks/whitepaper/architecture-and-failure-modes/"
+  />
+  <LinkCard
+    title="2. Part 1: deterministic latency"
+    description="Cycle counts for NWK/APS security, TCLK lookup, NVRAM, heap allocation, timers, and UART round-trip."
+    href="/benchmarks/whitepaper/part-1-latency/"
+  />
+  <LinkCard
+    title="3. Part 2: adversarial resilience"
+    description="NVRAM compaction, brownout recovery, hostile UART framing, broadcast storms, resource exhaustion, and malformed OTA frames."
+    href="/benchmarks/whitepaper/part-2-resilience/"
+  />
+  <LinkCard
+    title="4. Part 3: real-world smart-home benchmarks"
+    description="Head-to-head TI and Silicon Labs benchmarks on unmodified Zigbee2MQTT and ZHA: 10-light scenes, OTA lag, multi-hop fragmentation, and 48-device storms."
+    href="/benchmarks/whitepaper/part-3-smart-home/"
+  />
+</CardGrid>
+
+## Test method in brief
+
+| Item | Detail |
+| :--- | :--- |
+| **Target** | TI SimpleLink CC1352P7 (48 MHz Cortex-M4F, 144 KB SRAM, 704 KB Flash) |
+| **Timing** | Hardware `DWT->CYCCNT`, `1 µs = 48 CPU cycles`, medians |
+| **Host link** | 115,200 baud 8N1 UART control link |
+| **Heap and state** | Out-of-band SWD probe samples allocator watermarks, cycle counters, fault status registers and RTOS task state without perturbing execution |
+| **Part 1 dataset** | 31 October 2026, stock reference stack against ZeroStack, same board |
+| **Part 2 dataset** | 6 November 2026 adversarial fault-injection and resilience campaign |
+| **Part 3 dataset** | 29 November 2026 end-to-end PoE/TCP campaign (SLZB-06P7U & SLZB-06Mg24U) on unmodified Zigbee2MQTT & Home Assistant ZHA |
+| **Output equivalence** | ZeroStack produced byte-identical ciphertext, MICs and frame counters in every security benchmark cell |
+
+## Sources
+
+[Engineering whitepaper](/benchmarks/whitepaper/), the Part 1, Part 2, and Part 3 PDFs, the [diagnostic guides](/diagnostics/log-analyzer/#diagnostic-guides-by-symptom), and the [silicon note](/diagnostics/ti-f2-cc1352p7-cc2652-rf-core-swi-and-pending-table-errata/).

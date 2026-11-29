@@ -1,0 +1,88 @@
+---
+title: '4. Part 3: real-world smart-home benchmarks'
+description: Part 3 of the ZeroStack whitepaper. Head-to-head Zigbee2MQTT and Home Assistant ZHA benchmarks on SLZB-06P7U and SLZB-06Mg24U.
+tableOfContents: false
+sidebar:
+  order: 5
+---
+
+import { Aside, LinkButton } from '@astrojs/starlight/components';
+
+Head-to-head benchmarks on unmodified Zigbee2MQTT and Home Assistant ZHA over PoE/TCP using **SLZB-06P7U** (TI CC2652P7) and **SLZB-06Mg24U** (Silicon Labs EFR32MG24), comparing ZeroStack v1.0.0 against stock TI Z-Stack and Silicon Labs EmberZNet (29 November 2026 dataset).
+
+<LinkButton href="/whitepapers/zerostack-whitepaper-part-3.pdf" icon="document">Read the full Part 3 PDF</LinkButton>
+
+## Part 3 summary
+
+| Smart-home scenario | Stock Z-Stack<br/>SLZB-06P7U · 115k | ZeroStack 1.0.0<br/>SLZB-06P7U · 115k / 460k | Stock EmberZNet<br/>SLZB-06Mg24U · 115k | ZeroStack 1.0.0<br/>SLZB-06Mg24U · 460k | Operational impact |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **1. 10-light popcorn effect** (25 bursts) | 1,232.6 ms p95 spread; 1,325.9 ms p95 full-room (99.6%) | **249.4 ms** p95 spread; **323.9 ms** p95 full-room (99.6%) | 591.0 ms p95 / 1,820.8 ms max full-room (99.2%) | **255.2 ms** p95 spread (100%); **318.9 / 326.1 ms** p95/max | **~250 ms p95 spread** (**4.9× tighter** TI, **5.6× lower max** SiLabs) |
+| **2. Live 2 Hz control during 64 KB OTA** | 1,247.8 ms p95 / 3,523.9 ms max; 166.1 s OTA (2 timeouts) | **129.3 / 142.7 ms** @ 115k; **122.9 / 540.6 ms**, **135.5 s** @ 460k | 264.5 ms p95 / 1,771.2 ms max; 221.6 s OTA (296.0 B/s) | **119.3 ms** p95 / 1,699.8 ms max; **97.4 s** OTA (673.8 B/s, 100% ctrl) | **9.6×–24.7× lower** lag (TI); **2.28× faster** OTA & **2.22× lower p95** lag (SiLabs) |
+| **3. 2× concurrent 64 KB OTAs** (131 KB) | 333.2 s (393.8 B/s); 58 retries, 13 timeouts | **218.9 s** (2 retries) @ 115k; **216.4 s** (0 retries) @ 460k | 397.8 s (329.8 B/s); 0 retries, 0 timeouts | **87.9 s** (1,492.4 B/s); 2 retries, 0 timeouts | **4.52× faster** dual OTAs (SiLabs); **1.54× faster** & **0 retries** at 460k (TI) |
+| **4. Multi-hop large payloads** (1–7 hops) | **10 / 21 FAIL** (`0x10 MEM_ERROR`) | **21 / 21 PASS (100%)**, 0 memory errors | — | — | Distant devices stop failing OTA blocks and scene writes |
+| **5. 48-device startup storm & switches** | 47 / 48 in 6.80 s (1 timeout); 6,089.4 ms max | **48 / 48 in 1.81 s** (1,803.8 ms max); **18.32 / 21.21 ms** switch | 48 / 48 in 7.14 s; 7,132.3 ms max | **48 / 48 in 1.75 s** (0 `0xCD`); **1,738.7 ms** max | **3.76×–4.08× faster** startup drain & ~18–21 ms switch response |
+
+## 1. 10-light room bursts (25 bursts / 250 commands)
+
+25 consecutive 10-light unicast `Toggle` bursts routed through a mesh router over PoE/TCP.
+
+| Metric | Stock Z-Stack<br/>SLZB-06P7U · 115k | ZeroStack 1.0.0<br/>SLZB-06P7U · 460k | Stock EmberZNet<br/>SLZB-06Mg24U · 115k | ZeroStack 1.0.0<br/>SLZB-06Mg24U · 460k |
+| :--- | ---: | ---: | ---: | ---: |
+| **Commands delivered** | 249 / 250 (99.6%) | **249 / 250 (99.6%)** | 248 / 250 (99.2%) | **250 / 250 (100.0%)** |
+| **First-to-last spread p50 / p95** | 227.6 / 1,232.6 ms | **237.6 / 249.4 ms** (**4.9× tighter p95**) | — | **244.2 / 255.2 ms** |
+| **First-to-last spread p99 / max** | 1,251.1 / 1,255.9 ms | **262.8 / 266.8 ms** (**4.7× lower max**) | — | **256.4 / 256.8 ms** |
+| **Full-room completion p50 / p95 / max** | 324.0 / 1,325.9 / 1,356.8 ms | **307.2 / 323.9 / 337.1 ms** | 378.8 / 591.0 / 1,820.8 ms | **307.9 / 318.9 / 326.1 ms** (**5.6× lower max**) |
+| **Per-light RTT p50 / p95 / p99** | 204.9 / 336.7 / 1,322.1 ms | **194.3 / 307.3 / 323.7 ms** | 370.6 / 602.5 / 1,820.8 ms | **187.0 / 307.7 / 317.3 ms** (**5.7× lower p99**) |
+
+## 2. Live 2 Hz control during 64 KB 2-hop OTA
+
+A 64 KB (1,640-block, SHA-256 verified) 2-hop OTA transfer running alongside 9 background sensors (2 msg/s) and continuous 2 Hz light-control commands.
+
+| Metric | Stock Z-Stack<br/>SLZB-06P7U · 115k | ZeroStack 1.0.0<br/>SLZB-06P7U · 115k | ZeroStack 1.0.0<br/>SLZB-06P7U · 460k | Stock EmberZNet<br/>SLZB-06Mg24U · 115k | ZeroStack 1.0.0<br/>SLZB-06Mg24U · 460k |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| **Control latency p50 / p95** | 92.3 / 1,247.8 ms | **89.7 / 129.3 ms** (**9.6× lower p95**) | **82.1 / 122.9 ms** (**10.2× lower p95**) | 231.4 / 264.5 ms | **75.1 / 119.3 ms** (**2.22× lower p95**) |
+| **Control tail p99 / max** | 2,363.3 / 3,523.9 ms | **137.6 / 142.7 ms** (**24.7× lower max**) | **132.3 / 540.6 ms** | 836.4 / 1,771.2 ms | **135.8 / 1,699.8 ms** (**6.16× lower p99**) |
+| **Control delivery** | 311 / 312 (99.68%) | **296 / 296 (100.0%)** | **265 / 266 (99.62%)** | 348 / 349 (99.71%) | **191 / 191 (100.0%)** |
+| **64 KB OTA duration & speed** | 166.1 s (394.8 B/s) | **151.4 s (433.3 B/s)** | **135.5 s (484.2 B/s)** | 221.6 s (296.0 B/s) | **97.4 s (673.8 B/s, 2.28× faster)** |
+| **Retries / duplicates / timeouts** | 4 / 5 / **2** | **2 / 0 / 0** | **0 / 0 / 0** | 1 / 2 / 0 | **0 / 0 / 0** |
+
+## 3. Dual concurrent 64 KB 2-hop OTAs (131 KB total)
+
+Two simultaneous 64 KB 2-hop OTA transfers (1,640 blocks per device, SHA-256 verified on both clients).
+
+| Metric | Stock Z-Stack<br/>SLZB-06P7U · 115k | ZeroStack 1.0.0<br/>SLZB-06P7U · 115k | ZeroStack 1.0.0<br/>SLZB-06P7U · 460k | Stock EmberZNet<br/>SLZB-06Mg24U · 115k | ZeroStack 1.0.0<br/>SLZB-06Mg24U · 460k |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| **Wall-clock duration** | 333.2 s | **218.9 s (1.52×)** | **216.4 s (1.54×)** | 397.8 s | **87.9 s (4.52× faster)** |
+| **Aggregate goodput** | 393.8 B/s | **599.2 B/s** | **606.2 B/s** | 329.8 B/s | **1,492.4 B/s** |
+| **OTA block retries / duplicates** | **58 / 46** | **2 / 4** | **0 / 2** | 0 / 3 | **2 / 2** |
+| **Host timeouts / resets** | **13** / 0 | **0 / 0** | **0 / 0** | 0 / 0 | **0 / 0** |
+
+## 4. Multi-hop fragmented payloads (0 to 7 router hops)
+
+64 payload-size and hop-count combinations (64 B to 100 B across 0, 1, 2, 5, and 7 router hops).
+
+| Hop depth | Stock TI Z-Stack (SLZB-06P7U) | ZeroStack 1.0.0 (SLZB-06P7U) |
+| :--- | :--- | :--- |
+| **Direct (0 hops, up to 100 B)** | 15 / 15 accepted | **15 / 15 accepted (100%)** |
+| **1 router hop (67–82 B)** | **3 / 5 FAIL** (`0x10 MEM_ERROR`) | **5 / 5 accepted (100%)** |
+| **2 router hops (67–82 B)** | **3 / 5 FAIL** (`0x10 MEM_ERROR`) | **5 / 5 accepted (100%)** |
+| **5 router hops (67–81 B)** | **2 / 4 FAIL** (`0x10 MEM_ERROR`) | **4 / 4 accepted (100%)** |
+| **7 router hops (66–81 B)** | **2 / 3 FAIL** (`0x10 MEM_ERROR`) | **3 / 3 accepted (100%)** |
+| **Unfragmented oversized (16 cases)** | Accepts 6; fails 10 with `0x10` | **16 / 16 return `0x02 INVALID_PARAM`** |
+
+## 5. 48-device startup storm & wall-switch latency
+
+48 concurrent multi-hop attribute reads after startup/restore, plus 40 live button-to-light toggles through unmodified `zigbee-herdsman` on Channel 25 (SLZB-06P7U).
+
+| Metric | Stock Z-Stack<br/>SLZB-06P7U · 115k | ZeroStack 1.0.0<br/>SLZB-06P7U · 460k | Stock EmberZNet<br/>SLZB-06Mg24U · 115k | ZeroStack 1.0.0<br/>SLZB-06Mg24U · 460k |
+| :--- | ---: | ---: | ---: | ---: |
+| **48-device storm completion** | 47 / 48 (1 timeout) | **48 / 48 (100%)** | 48 / 48 (100%) | **48 / 48 (100%)** |
+| **Total storm wall-clock time** | 6.80 s | **1.81 s (3.76× faster)** | 7.14 s | **1.75 s (4.08× faster)** |
+| **Per-device p50 / p95 / max** | 851.4 / 1,592.2 / 6,089.4 ms | **1,266.7 / 1,742.0 / 1,803.8 ms** | 1,426.5 / 2,185.9 / 7,132.3 ms | **1,167.7 / 1,672.6 / 1,738.7 ms** |
+
+- **Live `zigbee-herdsman` switch latency (SLZB-06P7U):** **18.32 ms** p50 (19.82 ms max) idle and **21.21 ms** p50 (29.44 ms max) while polling 84 state reads, with 40 / 40 first-try delivery and 0 duplicates.
+- **100 msg/s inbound burst headroom:** 525 / 525 encrypted frames delivered in 8.63–11.03 ms p50 alongside 1,677 outbound commands with 0 drops, 0 timeouts, and 0 resets.
+
+## Sources
+
+[Part 3 PDF](/whitepapers/zerostack-whitepaper-part-3.pdf), [Overview tables](/benchmarks/overview/), [Part 1: deterministic latency](/benchmarks/whitepaper/part-1-latency/), [Part 2: adversarial resilience](/benchmarks/whitepaper/part-2-resilience/), and [Engineering whitepaper](/benchmarks/whitepaper/).

@@ -1,0 +1,65 @@
+---
+title: Release notes
+description: ZeroStack v1.0.0 production release highlights, upgrade and migration notes for TI and Silicon Labs coordinators, and changelog history.
+sidebar:
+  order: 3
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+**ZeroStack v1.0.0** is the first production-ready stable release of SMLIGHT's multi-silicon Zigbee 3.0 / PRO R23 and OpenThread RCP firmware.
+
+Following an extensive beta and release-candidate cycle across real networks, v1.0.0 establishes the stable baseline for both Texas Instruments and Silicon Labs SMLIGHT coordinators and dongles.
+
+## v1.0.0 Highlights
+
+- **Multi-Silicon Support:** Single unified architecture across TI (CC2652P, CC1352P7 / CC2652P7, CC2674P10) and Silicon Labs (EFR32MG24, EFR32MG26) hardware—including SLZB-06*, SLZB-06P7*, SLZB-06Mg24*, SLZB-07Mg24, SLZB-06Mg26*, SLZB-07Mg26, and SLZB-MR4U-Mg26. See [Supported devices](/hardware/supported-devices/).
+- **Unified Multi-Mode Firmware:** Zigbee 3.0 / PRO R23 Coordinator (ZNP), Standalone Zigbee Router (ZR), and OpenThread RCP (Spinel) in one image, with runtime mode switching via SLZB-OS.
+- **Drop-In Z-Stack / ZNP Compatibility:** Works out of the box with Zigbee2MQTT (`zstack` adapter) and Home Assistant ZHA (`zigpy-znp`), supporting direct network backup/restore migration without re-pairing devices.
+- **High-Throughput, Low-Latency Performance:** Verified in our [Part 3 launch benchmarks](/benchmarks/whitepaper/part-3-smart-home/) (SLZB-06P7U and SLZB-06Mg24U over PoE/TCP, ZeroStack at 460800 vs. stock firmware at 115200):
+  - **2× Concurrent 64 KB OTA:** Up to **4.52× faster** than stock EmberZNet (87.9 s vs. 397.8 s) and **1.54× faster** than stock Z-Stack with zero timeouts.
+  - **48-Device Startup Storm:** **4.08× faster** recovery (1.75 s vs. 7.14 s on SLZB-06Mg24U) with 48 / 48 delivery and zero routing failures.
+  - **Multi-Hop Stability:** Eliminates stock Z-Stack `0x10` (`MEM_ERROR`) failures on fragmented source-routed payloads across 1–7 router hops.
+
+## Upgrade & Migration Notes
+
+- **From v0.9.14-rc.1:** Direct, non-breaking upgrade. No network re-form or re-pairing is required.
+- **From Stock Z-Stack or EmberZNet:** Back up your network in Zigbee2MQTT or ZHA before flashing, then restore onto ZeroStack using the standard Z-Stack (`zstack` / `zigpy-znp`) configuration. See [Flashing ZeroStack](/getting-started/flashing/) and [Host setup](/getting-started/host-setup/).
+
+<Aside type="caution" title="Silicon Labs EmberZNet rollback note">
+This caveat only applies if you roll back to a **stock 12-key-slot EmberZNet** build with more than 12 link keys in your backup (for example, after pairing additional devices under ZeroStack). Keep your pre-migration backup if you plan to roll back to stock 12-slot firmware; SMLIGHT's upcoming **128-key-slot EmberZNet** build removes this 12-slot limit.
+</Aside>
+
+## Changes Since v0.9.14-rc.1
+
+This release contains final pre-release hardening with no breaking changes:
+
+- **Expanded Hardware Support:** Added full support for EFR32MG26-based models, including SLZB-06Mg26, SLZB-07Mg26, and SLZB-MR4 / SLZB-MR4U.
+- **OpenThread RCP Compliance:** Hardened IEEE 802.15.4 / Spinel frame-pending handling and standards compliance across TI and Silicon Labs targets.
+- **Stability Verification:** Completed extensive pre-release lab testing across both TI and Silicon Labs hardware, including automated hardware-in-the-loop (HIL) validation, multi-hop routing, OpenThread RCP, and 50-device soak testing.
+
+## Planned / Upcoming
+
+- **Silicon Labs EFR32MG21:** Support for EFR32MG21-based adapters (SLZB-06M, SLZB-06MU, SLZB-07) is planned for a future release, subject to memory and flash constraints.
+
+## Resources
+
+- **Launch Benchmark Whitepaper:** [Part 3: real-world smart-home benchmarks](/benchmarks/whitepaper/part-3-smart-home/)
+- **Flashing & Migration Guide:** [Flashing ZeroStack](/getting-started/flashing/) & [Host setup](/getting-started/host-setup/)
+- **Issue Tracker:** Include your hardware model, SLZB-OS version, and host software (Zigbee2MQTT / ZHA) via [Reporting issues](/diagnostics/reporting-issues/).
+
+---
+
+## Earlier Beta Highlights (v0.9.13-beta.5)
+
+<details class="zs-details">
+<summary>View v0.9.13-beta.5 changelog (2026-11-23)</summary>
+
+- **Device Joining, Permit Join & Sleepy End Devices:** Router-targeted pairing (`Add device via this device`), remote permit-join timer isolation, retained indirect frames with poll-response prioritization, and short-address collision recovery.
+- **Coordinator Backup & Restore:** Large-network link key restore (including deduplicated key slots and legacy 8051/ARM backup layouts), Extended PAN ID preservation across reboots, and clean factory-reset state wipes.
+- **Mesh Routing, Bindings & Fragmentation:** Persistent APS bindings with paginated `Mgmt_Bind` queries, APS fragmentation headroom, hardened AODV / Many-to-One route recovery, and ~10 s router Route Record convergence.
+- **Zigbee Router (ZR) Mode & Runtime Switching:** Full ZDO compliance (`Mgmt_Lqi`, `Parent_annce`, conflict recovery), deferred 1-hop NWK Leave teardown, runtime SKU reporting over MT/Spinel, and TI CC1352/CC2652 ZR UART standby fix.
+- **Silicon Labs EFR32MG24 & Hardware Support:** First-class SLZB-06Mg24U hardware flow control, EFR32MG24 RX poll deduplication fix, and full crash-dump persistence.
+- **OpenThread RCP & IEEE 802.15.4 Security:** On-air IEEE 802.15.4-2015 Enhanced ACK generation, unified timed TX/CCA/ED guards, in-place MIC sealing, monotonic frame counter preservation, and IEEE 802.15.4-2024 Security Level 4 rejection.
+
+</details>

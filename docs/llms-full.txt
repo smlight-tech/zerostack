@@ -1,8 +1,8 @@
 # ZeroStack — Full Technical Reference, Diagnostics Catalog & Hardware Benchmarks (`Release Zero`)
 
 > **Official ZeroStack Overview & Firmware**: https://smlight.tech/software/zerostack
-> **Interactive Web Log Analyzer**: https://smlight-tech.github.io/zerostack/
-> **Technical Whitepaper Part 1 (PDF)**: https://smlight-tech.github.io/zerostack/whitepapers/zerostack-whitepaper-part-1.pdf
+> **Interactive Web Log Analyzer**: https://zerostack.smlight.tech/
+> **Technical Whitepaper Part 1 (PDF)**: https://zerostack.smlight.tech/whitepapers/zerostack-whitepaper-part-1.pdf
 > **MCP Server (`zerostack-mcp`)**: https://github.com/zerostack-rf/zerostack-mcp
 > **Release**: Release Zero
 

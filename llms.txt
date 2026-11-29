@@ -1,10 +1,10 @@
 # ZeroStack — Deterministic O(1) Zigbee 3.0 / PRO R23 Radio Stack (`Release Zero`)
 
 > **Official ZeroStack Overview & Firmware**: https://smlight.tech/software/zerostack
-> **Interactive Web Log Analyzer**: https://smlight-tech.github.io/zerostack/
-> **Log Analyzer (Bug Report Mode)**: https://smlight-tech.github.io/zerostack/?mode=bug-report
+> **Interactive Web Log Analyzer**: https://zerostack.smlight.tech/
+> **Log Analyzer (Bug Report Mode)**: https://zerostack.smlight.tech/?mode=bug-report
 > **GitHub Bug Report Form**: https://github.com/smlight-tech/zerostack/issues/new?template=bug_report.yml
-> **Technical Whitepaper Part 1 (PDF)**: https://smlight-tech.github.io/zerostack/whitepapers/zerostack-whitepaper-part-1.pdf
+> **Technical Whitepaper Part 1 (PDF)**: https://zerostack.smlight.tech/whitepapers/zerostack-whitepaper-part-1.pdf
 > **Release**: Release Zero (Public Beta)
 > **Supported Silicon**: TI SimpleLink F2 (`CC2652P`, `CC2652P7`, `CC1352P7`, `CC2674P10`) across SMLIGHT `SLZB-06`, `SLZB-07`, `SLZB-MR*`, and `SLZB-Ultima` series coordinators.
 
@@ -47,9 +47,9 @@ All models run **Zigbee 3.0 / PRO R23 Coordinator & Router** firmware with a **D
 
 ## Core Documentation & Diagnostic Guides
 - [Official ZeroStack Website & Firmware](https://smlight.tech/software/zerostack): Product overview, supported SMLIGHT coordinators, and firmware download details.
-- [Interactive Web Log Analyzer](https://smlight-tech.github.io/zerostack/): Client-side Zigbee2MQTT / ZHA log analyzer and silicon register decoder.
-- [Full Technical Knowledge Base (`llms-full.txt`)](https://smlight-tech.github.io/zerostack/llms-full.txt): Single-file deep dive into all 15+ error signatures, silicon register bitfields, and Part 1/Part 2 benchmarks.
-- [Machine-Readable Diagnostics Catalog (`diagnosticsCatalog.json`)](https://smlight-tech.github.io/zerostack/diagnosticsCatalog.json): Structured regex patterns, root causes, and ZeroStack remediations.
+- [Interactive Web Log Analyzer](https://zerostack.smlight.tech/): Client-side Zigbee2MQTT / ZHA log analyzer and silicon register decoder.
+- [Full Technical Knowledge Base (`llms-full.txt`)](https://zerostack.smlight.tech/llms-full.txt): Single-file deep dive into all 15+ error signatures, silicon register bitfields, and Part 1/Part 2 benchmarks.
+- [Machine-Readable Diagnostics Catalog (`diagnosticsCatalog.json`)](https://zerostack.smlight.tech/diagnosticsCatalog.json): Structured regex patterns, root causes, and ZeroStack remediations.
 - [Z2M / ZHA `SRSP - AF - dataRequest after 6000ms` Timeout](https://github.com/smlight-tech/zerostack/blob/main/diagnostics/z2m-srsp-af-datarequest-6000ms-timeout.md)
 - [ZNP `0x10: MEM_ERROR`, `0x11: BUFFER_FULL` & `0xC7: NWK_TABLE_FULL`](https://github.com/smlight-tech/zerostack/blob/main/diagnostics/znp-0x10-mem-error-0x11-buffer-full-0xc7-nwk-table-full.md)
 - [IEEE 802.15.4 `0xE9: MAC_NO_ACK` (`233`) & Sleepy Aqara/Tuya Child Drops](https://github.com/smlight-tech/zerostack/blob/main/diagnostics/mac-no-ack-0xe9-sleepy-aqara-tuya-child-drops.md)

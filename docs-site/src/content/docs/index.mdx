@@ -1,0 +1,72 @@
+---
+title: SMLIGHT ZeroStack
+description: Deterministic Zigbee 3.0 & OpenThread firmware for SMLIGHT SLZB coordinators. Drop-in replacement for stock TI Z-Stack and Silicon Labs EmberZNet with zero re-pairing.
+template: splash
+hero:
+  title: Deterministic Zigbee 3.0 & OpenThread Firmware
+  tagline: Drop-in replacement for stock TI Z-Stack and Silicon Labs EmberZNet on SMLIGHT SLZB coordinators. Restores existing Zigbee2MQTT and Home Assistant ZHA backups with zero re-pairing.
+  actions:
+    - text: Get Started
+      link: /getting-started/flashing/
+      icon: right-arrow
+    - text: Supported Hardware
+      link: /hardware/supported-devices/
+      variant: secondary
+    - text: Benchmarks & Whitepapers
+      link: /benchmarks/overview/
+      variant: secondary
+---
+
+import { CardGrid, LinkCard } from '@astrojs/starlight/components';
+
+<CardGrid>
+  <LinkCard
+    title="Getting Started"
+    description="Back up your network, flash via SLZB-OS or the Web Flasher, and migrate Zigbee2MQTT or ZHA without re-pairing."
+    href="/getting-started/flashing/"
+  />
+  <LinkCard
+    title="Supported Hardware"
+    description="Exclusively for SMLIGHT SLZB and SMHUB devices across TI and Silicon Labs radios."
+    href="/hardware/supported-devices/"
+  />
+  <LinkCard
+    title="Benchmarks & Whitepapers"
+    description="Head-to-head real-world smart-home benchmarks, O(1) scaling data, and adversarial fault-resilience reports."
+    href="/benchmarks/overview/"
+  />
+  <LinkCard
+    title="Diagnostics & Log Analyzer"
+    description="Client-side Z2M, ZHA, and OpenThread log analysis with key redaction, pre-filled bug reports, and zerostack-mcp tooling."
+    href="/diagnostics/log-analyzer/"
+  />
+</CardGrid>
+
+<section class="zs-metrics-footer not-content" aria-label="Real-world v1.0.0 outcomes">
+  <div class="zs-metrics-header">
+    <span>Real-world results on unmodified Zigbee2MQTT &amp; Home Assistant ZHA</span>
+    <a href="/benchmarks/overview/">Full benchmark tables →</a>
+  </div>
+  <div class="zs-metrics-grid">
+    <div class="zs-metric">
+      <div class="zs-stat">~250 ms</div>
+      <div class="zs-metric-label">10-Light Room Scenes</div>
+      <p>4.9× tighter first-to-last bulb spread on TI and 100% delivery on SiLabs, eliminating the popcorn effect.</p>
+    </div>
+    <div class="zs-metric">
+      <div class="zs-stat">9.6×</div>
+      <div class="zs-metric-label">Lower Live Control Lag During OTA</div>
+      <p>Wall switches stay responsive while 64 KB multi-hop firmware updates run in the background.</p>
+    </div>
+    <div class="zs-metric">
+      <div class="zs-stat">4.5×</div>
+      <div class="zs-metric-label">Faster Concurrent OTAs</div>
+      <p>Dual simultaneous 64 KB updates finish in 88 s on EFR32MG24 with zero host timeouts.</p>
+    </div>
+    <div class="zs-metric">
+      <div class="zs-stat">4×</div>
+      <div class="zs-metric-label">Faster 48-Device Reboot Recovery</div>
+      <p>Clears a full post-restore startup storm in under 2 seconds with 18–21 ms switch response.</p>
+    </div>
+  </div>
+</section>

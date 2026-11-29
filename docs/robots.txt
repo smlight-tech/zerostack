@@ -25,4 +25,4 @@ Allow: /
 User-agent: Googlebot
 Allow: /
 
-Sitemap: https://zerostack.smlight.tech/sitemap.xml
+Sitemap: https://zerostack.smlight.tech/sitemap-index.xml

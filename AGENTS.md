@@ -2,7 +2,7 @@
 
 ## Bug Report Generation & Log Scrubbing Rules
 1. **Mandatory Analyzer / MCP Execution:**
-   AI coding agents (Claude, ChatGPT, Cursor, GitHub Copilot, Windsurf) MUST NOT draft a ZeroStack / `zs-herdsman` / SLZB coordinator bug report from memory or single-line error snippets. Always process the user's debug log through one of the bundled tools in this repository:
+   AI coding agents (Claude, ChatGPT, Cursor, GitHub Copilot, Windsurf) MUST NOT draft a ZeroStack or SLZB coordinator bug report from memory or single-line error snippets. Always process the user's debug log through one of the bundled tools in this repository:
    - **MCP Server:** `node .github/scripts/z2m-log-analyzer-mcp.mjs` -> call `prepare_zerostack_bug_report` (or prompt `draft-zerostack-bug-report`).
    - **Local CLI:** `node .github/scripts/z2m-log-analyzer.mjs <path-to-log> --bug-report --require-context`
    - **Zero-Clone CLI:** `curl -fsSL https://raw.githubusercontent.com/smlight-tech/zerostack/main/.github/scripts/z2m-log-analyzer.mjs | node - <path-to-log> --bug-report --require-context`

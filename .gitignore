@@ -24,3 +24,9 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 .mypy_cache/
+
+docs-site/node_modules/
+docs-site/dist/
+docs-site/.astro/
+docs-site/.cache/
+.codex/

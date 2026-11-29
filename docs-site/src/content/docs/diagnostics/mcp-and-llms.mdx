@@ -1,0 +1,190 @@
+---
+title: zerostack-mcp, llms.txt and llms-full.txt
+description: Connect Claude, Cursor, Windsurf or VS Code to the zerostack-mcp diagnostics server, and feed llms.txt or llms-full.txt to any assistant.
+sidebar:
+  order: 2
+---
+
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+
+`zerostack-mcp` is an open-source **Model Context Protocol** server providing read-only tools for Zigbee2MQTT, ZHA, and OpenThread log analysis, TI/EFR32 register decoding, coordinator capacity checks, and benchmark queries. Source: [github.com/zerostack-rf/zerostack-mcp](https://github.com/zerostack-rf/zerostack-mcp).
+
+## Install in your client
+
+The server runs over stdio via <span class="zs-tip" tabindex="0" data-tip="uvx ships with Astral's uv tool runner. It downloads and runs zerostack-mcp in an isolated environment; no Python setup or pip install required."><code>uvx zerostack-mcp</code></span>, which requires [`uv`](https://docs.astral.sh/uv/) on the client host.
+
+<details class="zs-details">
+<summary>New to <code>uv</code>? Install it in one command</summary>
+
+`uv` is a standalone binary that bundles `uvx` (no separate Python install needed). Install it once on the machine running your MCP client, then restart the client so it picks up `uvx` on your `PATH`:
+
+<Tabs syncKey="os">
+  <TabItem label="macOS / Linux">
+
+```bash frame="none"
+curl -LsSf https://astral.sh/uv/install.sh | sh
+```
+
+  </TabItem>
+  <TabItem label="Homebrew">
+
+```bash frame="none"
+brew install uv
+```
+
+  </TabItem>
+  <TabItem label="Windows (PowerShell)">
+
+```powershell frame="none"
+powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
+```
+
+  </TabItem>
+</Tabs>
+
+Confirm with `uvx --version`, or see the [uv installation guide](https://docs.astral.sh/uv/getting-started/installation/).
+
+</details>
+
+<Tabs syncKey="mcp-client">
+  <TabItem label="Claude">
+
+**Claude Code:**
+
+```bash frame="none"
+claude mcp add zerostack-rf -- uvx zerostack-mcp
+```
+
+**Claude Desktop:** add the server to the `mcpServers` block of `claude_desktop_config.json`:
+
+```json
+{
+  "mcpServers": {
+    "zerostack-rf": {
+      "command": "uvx",
+      "args": ["zerostack-mcp"]
+    }
+  }
+}
+```
+
+  </TabItem>
+  <TabItem label="Cursor">
+
+Add the server to `~/.cursor/mcp.json` (global) or `.cursor/mcp.json` (project):
+
+```json
+{
+  "mcpServers": {
+    "zerostack-rf": {
+      "command": "uvx",
+      "args": ["zerostack-mcp"]
+    }
+  }
+}
+```
+
+  </TabItem>
+  <TabItem label="Windsurf">
+
+Add the server to `~/.codeium/windsurf/mcp_config.json`:
+
+```json
+{
+  "mcpServers": {
+    "zerostack-rf": {
+      "command": "uvx",
+      "args": ["zerostack-mcp"]
+    }
+  }
+}
+```
+
+  </TabItem>
+  <TabItem label="VS Code">
+
+Add the server to `.vscode/mcp.json` in your workspace. VS Code uses a `servers` key and an explicit transport type:
+
+```json
+{
+  "servers": {
+    "zerostack-rf": {
+      "type": "stdio",
+      "command": "uvx",
+      "args": ["zerostack-mcp"]
+    }
+  }
+}
+```
+
+  </TabItem>
+  <TabItem label="Antigravity">
+
+Add the server to `~/.gemini/antigravity/mcp_config.json` (or via **MCP Servers → Manage MCP Servers → View raw config**):
+
+```json
+{
+  "mcpServers": {
+    "zerostack-rf": {
+      "command": "uvx",
+      "args": ["zerostack-mcp"]
+    }
+  }
+}
+```
+
+  </TabItem>
+</Tabs>
+
+<Aside type="note">
+The `uvx zerostack-mcp` configuration is the one published in the `zerostack-mcp` README. The config file locations above are each client's own convention, so check your client's MCP documentation if one has moved.
+</Aside>
+
+## Tools
+
+All tools are read-only and idempotent (`readOnlyHint=True`, `idempotentHint=True`, `destructiveHint=False`, `openWorldHint=False`).
+
+| Tool | Purpose |
+| :--- | :--- |
+| `analyze_zigbee_thread_log(log_text)` | Matches raw Z2M, ZHA or OpenThread logs against 16+ error signatures, including decimal Z2M MAC codes 225 / 233 / 240 / 241, `0x10`, `0x11`, `0xC7`, `0xCD`, `0xA7` / `0xAD`, 6000ms SRSP timeouts, and ZCL MQTT delta-zero telemetry floods. |
+| `decode_silicon_register(chip, register_or_addr, hex_value)` | Decodes TI SimpleLink F2 registers (`CMD_IEEE_RX`, `CMD_IEEE_CSMA`, `RFC_DBELL`, `VIMS`, `PRCM`) and Silicon Labs EFR32 `EUSART0_IF`. |
+| `check_coordinator_capacity(device_count, sleepy_zed_count, chip_family)` | Evaluates sleepy child capacity, indirect queue isolation and SRAM heap headroom on TI SimpleLink F2. |
+| `get_zerostack_benchmarks(platform)` | Returns the Part 1 and Part 2 benchmark data for a model such as SLZB-06, SLZB-06P7, SLZB-07P10 or SLZB-Ultima, or `"all"`. |
+
+The server also exposes resources (`zerostack://benchmarks/summary`, `zerostack://hardware/supported-models`, `zerostack://diagnostics/catalog`) and a prompt, `diagnose_zigbee_log(log_text)`, which runs a structured troubleshooting workflow.
+
+## Ask it something
+
+Example queries:
+
+- "Here is my Zigbee2MQTT debug log. Which ZeroStack-relevant fault signatures does it show?" (invokes `analyze_zigbee_thread_log`)
+- "Decode `CMD_IEEE_RX` status `0x2802` on a CC2652P7."
+- "I have 180 devices, 40 of them sleepy, on an SLZB-06P7. Is that within capacity?"
+- "Show me the Part 2 benchmarks for the SLZB-MR3."
+
+## llms.txt and llms-full.txt
+
+Plain-text indexes for assistants without MCP support:
+
+| File | Contents |
+| :--- | :--- |
+| [`llms.txt`](/llms.txt) | Compact index: supported hardware, Part 1, Part 2, and Part 3 benchmarks, diagnostic guide links, and the mandatory AI bug-report workflow. |
+| [`llms-full.txt`](/llms-full.txt) | Single-file reference: complete diagnostics catalog, silicon register decoding tables, and benchmark datasets. |
+
+Download into local context:
+
+```bash frame="none"
+curl -fsSL https://zerostack.smlight.tech/llms-full.txt -o llms-full.txt
+```
+
+Alternatively, pass the URL directly. The analyzer page also advertises `llms.txt` via a `<link rel="llms-txt">` tag.
+
+## Bug reports from an AI assistant
+
+The `smlight-tech/zerostack` repository bundles a separate MCP server, `z2m-log-analyzer-mcp.mjs`, wrapping the Log Analyzer engine. Assistants must run it (or the CLI) before drafting a ZeroStack bug report, rather than writing one from memory or a single error line.
+
+```bash frame="none"
+node .github/scripts/z2m-log-analyzer-mcp.mjs
+```
+
+It exposes the `prepare_zerostack_bug_report` tool (`logPath` or `logContent`) and the `draft-zerostack-bug-report` prompt. If the tool returns an error, stop and request a fuller log. See [reporting issues](/diagnostics/reporting-issues/) for the full checklist.

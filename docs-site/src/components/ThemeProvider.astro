@@ -1,0 +1,18 @@
+{/* Dark-first: the first visit stores "dark", after which the theme selector (including Auto) behaves normally. */}
+<script is:inline>
+	(() => {
+		const root = document.documentElement;
+		try {
+			if (!localStorage.getItem('zs-theme-init')) {
+				localStorage.setItem('zs-theme-init', '1');
+				localStorage.setItem('starlight-theme', 'dark');
+			}
+			const stored = localStorage.getItem('starlight-theme');
+			const prefersLight = matchMedia('(prefers-color-scheme: light)').matches;
+			const theme = stored || (prefersLight ? 'light' : 'dark');
+			root.dataset.theme = theme === 'light' ? 'light' : 'dark';
+		} catch {
+			root.dataset.theme = 'dark';
+		}
+	})();
+</script>

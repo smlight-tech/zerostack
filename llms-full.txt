@@ -1,28 +1,32 @@
-# ZeroStack — Full Technical Reference, Diagnostics Catalog & Hardware Benchmarks (`Release Zero`)
+# ZeroStack — Full Technical Reference, Diagnostics Catalog & Hardware Benchmarks (`v1.0.0`)
 
 > **Official ZeroStack Overview & Firmware**: https://smlight.tech/software/zerostack
-> **Interactive Web Log Analyzer**: https://zerostack.smlight.tech/
+> **Interactive Web Log Analyzer**: https://zerostack.smlight.tech/analyzer/
 > **Technical Whitepaper Part 1 (PDF)**: https://zerostack.smlight.tech/whitepapers/zerostack-whitepaper-part-1.pdf
+> **Technical Whitepaper Part 2 (PDF)**: https://zerostack.smlight.tech/whitepapers/zerostack-whitepaper-part-2.pdf
+> **Technical Whitepaper Part 3 (PDF)**: https://zerostack.smlight.tech/whitepapers/zerostack-whitepaper-part-3.pdf
 > **MCP Server (`zerostack-mcp`)**: https://github.com/zerostack-rf/zerostack-mcp
-> **Release**: Release Zero
+> **Release**: v1.0.0
 
 ---
 
-## 1. Executive Summary & Supported Hardware (`Release Zero`)
+## 1. Executive Summary & Supported Hardware (`v1.0.0`)
 
-**ZeroStack** (`https://smlight.tech/software/zerostack`) is a deterministic, $O(1)$ Zigbee 3.0 / PRO R23 Coordinator & Router runtime engine for **SMLIGHT `SLZB-06`, `SLZB-07`, `SLZB-MR*`, and `SLZB-Ultima` series coordinators** built on the **TI SimpleLink F2 (`CC2652P`, `CC2652P7`, `CC1352P7`, `CC2674P10`)** family.
+**ZeroStack** (`https://smlight.tech/software/zerostack`) is a deterministic, O(1) Zigbee 3.0 / PRO R23 Coordinator (ZNP), Standalone Zigbee Router (ZR), and OpenThread RCP (Spinel) runtime engine exclusively for **SMLIGHT SLZB and SMHUB** hardware across **TI SimpleLink F2** and **Silicon Labs Series 2 (EFR32MG24 / EFR32MG26)**.
 
-### Supported SMLIGHT Coordinator Matrix (TI SimpleLink F2)
+### Supported SMLIGHT Coordinator Matrix
 
-All supported models run **Zigbee 3.0 / PRO R23 Coordinator & Router** firmware with a **DMA-Driven UART** (including `U` variants):
+All supported models run unified **Zigbee 3.0 / PRO R23 Coordinator (ZNP), Router (ZR), and OpenThread RCP (Spinel)** firmware with a **DMA-Driven UART** (including `U` variants):
 
 | Target Radio SoC | CPU | SRAM / Flash | Supported SMLIGHT Models *(incl. `U` variants)* |
 | :--- | :--- | :--- | :--- |
-| **`TI CC2652P`** | Cortex-M4F @ `48 MHz` | `88 KB` / `352 KB` | **`SLZB-06`**, **`SLZB-MR2`** |
-| **`TI CC2652P7` / `CC1352P7`** | Cortex-M4F @ `48 MHz` | `144 KB` / `704 KB` | **`SLZB-06P7`**, **`SLZB-07P7`**, **`SLZB-MR1`** |
-| **`TI CC2674P10`** | Cortex-M33F @ `48 MHz` | `256 KB` / `1024 KB` | **`SLZB-06P10`**, **`SLZB-07P10`**, **`SLZB-MR3`**, **`SLZB-MR4`**, **`SLZB-MRW10`**, **`SLZB-Ultima`** |
+| **TI CC2652P** | Cortex-M4F @ 48 MHz | 88 KB / 352 KB | **SLZB-06**, **SLZB-MR2** |
+| **TI CC2652P7** | Cortex-M4F @ 48 MHz | 144 KB / 704 KB | **SLZB-06P7**, **SLZB-07P7**, **SLZB-MR1** |
+| **TI CC2674P10** | Cortex-M33 @ 48 MHz | 256 KB / 1024 KB | **SLZB-06P10**, **SLZB-07P10**, **SLZB-MR3**, **SLZB-MR4**, **SLZB-MRW10**, **SLZB-Ultima** |
+| **Silicon Labs EFR32MG24** | Cortex-M33F @ 78 MHz | 128 KB / 1024 KB | **SLZB-06Mg24**, **SLZB-07Mg24**, **SLZB-MR3**, **SLZB-Ultima** |
+| **Silicon Labs EFR32MG26** | Cortex-M33F @ 78 MHz | 512 KB / 3200 KB | **SLZB-06Mg26**, **SLZB-07Mg26**, **SLZB-MR4** |
 
-*(Note on Silicon Labs `EFR32MG21` / `EFR32MG24`: Cross-vendor diagnostic rules for `0x72` `EMBER_MAX_MESSAGE_LIMIT_REACHED`, `0xa1` `EMBER_NETWORK_BUSY`, `ASH_NCP_FATAL_ERROR`, and `EUSART0_IF` are included in the ZeroStack diagnostic tools for engineers comparing coordinator platforms. ZeroStack `Release Zero` ships on SMLIGHT TI SimpleLink F2 coordinators while EFR32 support is in active development.)*
+*(Silicon Labs EFR32MG21 support for SLZB-06M / SLZB-06MU / SLZB-07 is planned for a future release, subject to memory/flash constraints. Cross-vendor diagnostic rules for `0x72`, `0xa1`, `ASH_NCP_FATAL_ERROR`, and `EUSART0_IF` are included in the Log Analyzer and MCP server.)*
 
 ---
 
@@ -60,6 +64,18 @@ All measurements below were captured on physical **`TI CC1352P7` (`48.0 MHz` ARM
 | **50-Device Unauthenticated Join / TCLK Miss Flood (`D=300`)** | `33.9 ms` stall per miss (**`1.70 s` total stall**) | **`4 µs` (`208` cyc; `4.3 ms` UART round-trip, `0.22 s` total)** | **7.7× faster end-to-end** |
 | **1,000-Frame 50-Router Echo Amplification Storm (`D=150`)** | `143,865` cyc (`3.00 ms`)/echo (**`3.00 s` total CPU**) | **`7,076` cyc (`147 µs` p50) (`151.16 ms` total CPU)** | **19.9× lower total CPU (20.3× faster per echo)** |
 | **64-Frame Post-Outage Unique Broadcast Flood (`D=150`)** | Admits `30 / 64` broadcasts, `3.01 ms` overflow shed, `200.25 ms` total CPU | **Expanded broadcast table (`+33%` BTT capacity), `8,341` cyc (`174 µs`) shed, `18.87 ms` total CPU**, `0` duplicates, $\Delta\text{heap}=0\text{ B}$ | **10.6× lower CPU time (17.3× faster shed)** |
+
+### Part 3: Real-World Smart-Home Benchmarks (29 November 2026 Dataset — `SLZB-06P7U` & `SLZB-06Mg24U`)
+
+End-to-end PoE/TCP benchmarks on unmodified Zigbee2MQTT and Home Assistant ZHA comparing ZeroStack `v1.0.0` against Stock TI Z-Stack (`SLZB-06P7U`, 115200) and Stock EmberZNet (`SLZB-06Mg24U`, 115200):
+
+| Smart-Home Scenario | Stock TI Z-Stack (`SLZB-06P7U`) | Stock EmberZNet (`SLZB-06Mg24U`) | ZeroStack `v1.0.0` (TI / SiLabs) |
+| :--- | :--- | :--- | :--- |
+| **1. 10-Light Popcorn Effect** (25 bursts) | 1,232.6 ms p95 spread | 591.0 ms p95 / 1,820.8 ms max full-room | **249.4 ms** p95 spread (**4.9× tighter**, TI) · **255.2 ms** p95 spread, 100% delivery (SiLabs) |
+| **2. Live 2 Hz Control During 64 KB OTA** | 1,247.8 ms p95 / 3,523.9 ms max, 2 timeouts | 264.5 ms p95 / 1,771.2 ms max, 221.6 s OTA | **129.3 / 142.7 ms** @ 115200 (**9.6× lower p95**, TI) · **119.3 ms** p95, **97.4 s** OTA (**2.28× faster**, SiLabs) |
+| **3. 2× Concurrent 64 KB OTAs** (131 KB) | 333.2 s, 58 retries, 13 timeouts | 397.8 s (329.8 B/s) | **216.4 s**, 0 retries @ 460800 (TI) · **87.9 s** (1,492.4 B/s, **4.52× faster**, SiLabs) |
+| **4. Multi-Hop Large Payloads** (1–7 hops) | **10 / 21 FAIL** (`0x10 MEM_ERROR`) | — | **21 / 21 PASS (100%)**, 0 memory errors |
+| **5. 48-Device Startup Storm & Switches** | 6.80 s (1 timeout), 6,089.4 ms max | 7.14 s, 7,132.3 ms max | **1.81 s** (48/48, 18.32–21.21 ms `zigbee-herdsman` switch, TI) · **1.75 s** (48/48, **4.08× faster**, SiLabs) |
 
 ---
 

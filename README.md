@@ -1,6 +1,6 @@
 <p align="center">
   <a href="https://smlight.tech/software/zerostack">
-    <img src="docs/assets/zerostack-hero-banner.svg" alt="SMLIGHT ZeroStack — Deterministic Zigbee 3.0 Firmware & RF Diagnostics" width="800">
+    <img src="docs-site/public/assets/zerostack-hero-banner.svg" alt="SMLIGHT ZeroStack — Deterministic Zigbee 3.0 Firmware & RF Diagnostics" width="800">
   </a>
 </p>
 
@@ -15,7 +15,7 @@
 | Tool / Resource | Purpose |
 | :--- | :--- |
 | 🚀 **[Flash ZeroStack (`smlight.tech`)](https://smlight.tech/software/zerostack)** | Official SMLIGHT Web Flasher & release binaries |
-| 🔍 **[Interactive Z2M & ZHA Log Analyzer](https://zerostack.smlight.tech/)** | 100% client-side browser diagnostics, airtime/route analysis, automatic IEEE/key redaction & **1-click pre-filled GitHub Bug Report** |
+| 🔍 **[Interactive Z2M & ZHA Log Analyzer](https://zerostack.smlight.tech/analyzer/)** | 100% client-side browser diagnostics, airtime/route analysis, automatic IEEE/key redaction & **1-click pre-filled GitHub Bug Report** |
 | 📊 **[Engineering Whitepaper & Benchmarks (`WHITEPAPER.md`)](WHITEPAPER.md)** ([Part 1 PDF](https://zerostack.smlight.tech/whitepapers/zerostack-whitepaper-part-1.pdf)) | Complete architectural breakdown, stock Z-Stack failure modes, and full `DWT->CYCCNT` Part 1 & Part 2 benchmark tables |
 | 🐛 **[Report a Bug / Field Issue](https://github.com/smlight-tech/zerostack/issues/new?template=bug_report.yml)** | Guided issue form (integrates directly with the Log Analyzer) |
 | 🤖 **[AI Agent Diagnostics (`zerostack-mcp`)](https://github.com/zerostack-rf/zerostack-mcp)** | Model Context Protocol (MCP) server for Claude, Cursor, Windsurf & VS Code ([`llms.txt`](llms.txt) / [`llms-full.txt`](llms-full.txt)) |
@@ -66,7 +66,7 @@ ZeroStack is a **drop-in replacement** for stock TI Z-Stack (`zstack` / `znp`) i
 ## How to Diagnose & Report Issues
 
 1. **Capture a debug log once**: Set `advanced: log_level: debug` in Zigbee2MQTT `configuration.yaml` (or `zigpy_znp: debug` under `logger: logs:` in ZHA), restart, reproduce once, and download the log.
-2. **Scrub & analyze in your browser**: Drop the log into the **[Interactive Z2M & ZHA Log Analyzer (Bug Report Mode)](https://zerostack.smlight.tech/?mode=bug-report)**—runs 100% client-side, automatically scrubs network/link keys (`<KEY:…>`), masks IEEE middle bytes, and extracts the pre-fault ZNP/MT trace.
+2. **Scrub & analyze in your browser**: Drop the log into the **[Interactive Z2M & ZHA Log Analyzer (Bug Report Mode)](https://zerostack.smlight.tech/analyzer/?mode=bug-report)**—runs 100% client-side, automatically scrubs network/link keys (`<KEY:…>`), masks IEEE middle bytes, and extracts the pre-fault ZNP/MT trace.
 3. **File a pre-filled GitHub issue**: Click **Open Pre-Filled GitHub Issue** (or **Copy for GitHub**) in the Log Analyzer to open the **[Bug Report Form](https://github.com/smlight-tech/zerostack/issues/new?template=bug_report.yml)** with the sanitized report pre-populated. *Never paste raw `coordinator_backup.json`, `configuration.yaml`, or unscrubbed logs.*
 
 ---
@@ -79,7 +79,7 @@ ZeroStack is a **drop-in replacement** for stock TI Z-Stack (`zstack` / `znp`) i
 - **[`MAC_CHANNEL_ACCESS_FAILURE (0xe1 / 225)` & Stuck CCA/CSMA](diagnostics/mac-channel-access-failure-0xe1-cca-csma-stuck.md)**
 - **[`Failed to connect to the adapter (SRSP - SYS - ping after 6000ms)` & `SYS_RESET_IND`](diagnostics/z2m-zha-adapter-connect-sys-ping-timeout-warm-reset.md)**
 - **[TI SimpleLink F2 RF Core SWI & Hardware `pending-address` Errata](silicon-notes/ti-f2-cc1352p7-cc2652-rf-core-swi-and-pending-table-errata.md)**
-- **Official Links**: [ZeroStack Portal](https://smlight.tech/software/zerostack) · [Interactive Log Analyzer](https://zerostack.smlight.tech/) · [`zerostack-mcp`](https://github.com/zerostack-rf/zerostack-mcp) · [`llms.txt`](llms.txt) · [`llms-full.txt`](llms-full.txt) · [SLZB-OS Manual](https://smlight.tech/manual/slzb-06/)
+- **Official Links**: [ZeroStack Portal](https://smlight.tech/software/zerostack) · [Interactive Log Analyzer](https://zerostack.smlight.tech/analyzer/) · [`zerostack-mcp`](https://github.com/zerostack-rf/zerostack-mcp) · [`llms.txt`](llms.txt) · [`llms-full.txt`](llms-full.txt) · [SLZB-OS Manual](https://smlight.tech/manual/slzb-06/)
 
 ---
 
@@ -87,5 +87,5 @@ ZeroStack is a **drop-in replacement** for stock TI Z-Stack (`zstack` / `znp`) i
 
 Copyright (c) 2026 SMLIGHT ([https://smlight.tech](https://smlight.tech)).
 
-- **Documentation & Diagnostic Web Assets ([`LICENSE`](LICENSE) / [`NOTICE`](NOTICE))**: All Markdown engineering guides, JSON diagnostic catalogs (`diagnosticsCatalog.json`), LLM indices (`llms.txt`, `llms-full.txt`), and client-side web analyzer assets (`docs/`) in this repository are openly licensed under the Apache License 2.0 (`Apache-2.0`).
+- **Documentation & Diagnostic Web Assets ([`LICENSE`](LICENSE) / [`NOTICE`](NOTICE))**: All Markdown engineering guides, JSON diagnostic catalogs (`diagnosticsCatalog.json`), LLM indices (`llms.txt`, `llms-full.txt`), and client-side web analyzer assets (`docs-site/`) in this repository are openly licensed under the Apache License 2.0 (`Apache-2.0`).
 - **Compiled ZeroStack Firmware Binaries ([`FIRMWARE_LICENSE.md`](FIRMWARE_LICENSE.md))**: All compiled SMLIGHT ZeroStack coordinator and router firmware images/binaries attached to releases or distributed by SMLIGHT are proprietary software governed by [`FIRMWARE_LICENSE.md`](FIRMWARE_LICENSE.md) (**Copyright (c) 2026 SMLIGHT. All Rights Reserved.**).

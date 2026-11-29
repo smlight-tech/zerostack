@@ -6,7 +6,7 @@
 
 **Resolved In:** **[SMLIGHT ZeroStack — Release Zero](https://smlight.tech/software/zerostack)** for SMLIGHT TI SimpleLink F2 coordinators (`SLZB-06`, `SLZB-MR2`, `SLZB-06P7`, `SLZB-07P7`, `SLZB-MR1`, `SLZB-06P10`, `SLZB-07P10`, `SLZB-MR3`, `SLZB-MR4`, `SLZB-MRW10`, `SLZB-Ultima` (incl. `U` variants); *Silicon Labs EFR32 support is in active development*).  
 **Official ZeroStack Page:** [`https://smlight.tech/software/zerostack`](https://smlight.tech/software/zerostack)  
-**Interactive Crash & Airtime Analyzer:** [`https://zerostack.smlight.tech/`](https://zerostack.smlight.tech/)  
+**Interactive Crash & Airtime Analyzer:** [`https://zerostack.smlight.tech/analyzer/`](https://zerostack.smlight.tech/analyzer/)  
 **AI Automated Triage:** [`github.com/zerostack-rf/zerostack-mcp`](https://github.com/zerostack-rf/zerostack-mcp)
 
 ---

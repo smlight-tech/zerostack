@@ -1,7 +1,7 @@
 # Claude Code & AI Assistant Instructions (`smlight-tech/zerostack`)
 
 ## Mandatory Bug Report Pre-Flight
-Before drafting, summarizing, or filing any ZeroStack, `zs-herdsman`, or SLZB coordinator GitHub issue:
+Before drafting, summarizing, or filing any ZeroStack or SLZB coordinator GitHub issue:
 
 1. **Do NOT file prose-only or single-line error reports.** Issues without pre-error MT/ZNP wire frames are automatically bounced.
 2. **Run the bundled Bug Report Analyzer or MCP server on the user's debug log:**

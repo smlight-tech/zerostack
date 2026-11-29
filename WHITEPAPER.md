@@ -83,7 +83,7 @@ All measurements below were captured directly on target silicon (**TI SimpleLink
 
 ## AI-Assisted Log Decoder & Diagnostic Index (`diagnostics/`)
 
-If your Zigbee2MQTT or Home Assistant ZHA instance is experiencing crashes, timeouts, or device drops on stock firmware, use the **[Interactive Z2M / ZHA Crash & Airtime Analyzer](https://zerostack.smlight.tech/)**, visit **[https://smlight.tech/software/zerostack](https://smlight.tech/software/zerostack)**, or consult the 5 canonical Zigbee root-cause engineering guides below:
+If your Zigbee2MQTT or Home Assistant ZHA instance is experiencing crashes, timeouts, or device drops on stock firmware, use the **[Interactive Z2M / ZHA Crash & Airtime Analyzer](https://zerostack.smlight.tech/analyzer/)**, visit **[https://smlight.tech/software/zerostack](https://smlight.tech/software/zerostack)**, or consult the 5 canonical Zigbee root-cause engineering guides below:
 
 1. **[`SRSP - AF - dataRequestExt after 6000ms`, TCLK Interview Timeouts & SREQ Lockups](diagnostics/z2m-srsp-af-datarequest-6000ms-timeout.md)**
    - *Symptom*: Zigbee2MQTT freezes for 6 seconds per command (`Error: SRSP - AF - dataRequestExt after 6000ms`), or device pairing interviews fail during TCLK exchange (`0xa7` / `0xad`).

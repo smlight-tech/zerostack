@@ -12,6 +12,8 @@ Before drafting, summarizing, or filing any ZeroStack or SLZB coordinator GitHub
      `node .github/scripts/z2m-log-analyzer.mjs <path-to-log> --bug-report --require-context`
    - **Zero-clone 1-liner:**
      `curl -fsSL https://raw.githubusercontent.com/smlight-tech/zerostack/main/.github/scripts/z2m-log-analyzer.mjs | node - <path-to-log> --bug-report --require-context`
+   - **Optional CLI filtering flags** (for noisy logs):
+     `--device=<ieee|nwk|name>`, `--symptom=auto|pairing|coordinator|routing|green-power|congestion|startup-backup|sed-drops|security-fc|ota-failure`, `--fatal-only`
 3. **Enforce pre-error log window:**
    If the tool returns an error or exits with code `2`, **STOP** and ask the user for their full Zigbee2MQTT (`advanced: log_level: debug`) or Home Assistant ZHA debug log starting from coordinator startup or at least **500 lines prior** to the first error.
 4. **Preserve verbatim output:**

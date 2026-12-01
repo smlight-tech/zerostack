@@ -17,9 +17,9 @@ Issues require pre-error MT/ZNP wire frames to be reproducible. The triage bot r
 
 1. **Capture a debug log once.** Set Zigbee2MQTT `advanced: log_level: debug` (or `zigpy_znp: debug` under `logger:` → `logs:` in ZHA), restart, reproduce the fault once, and download the log. Start from coordinator startup, or at least 500 lines before the first error (see [capturing a debug log](/diagnostics/log-analyzer/#capture-a-debug-log)).
 
-2. **Scrub and analyze locally.** Drop the log into the [Log Analyzer in Bug Report Mode](/analyzer/?mode=bug-report). It runs client-side, replaces network and link keys with `<KEY:…>`, masks IEEE middle bytes, and extracts the pre-fault ZNP/MT trace.
+2. **Scrub and analyze locally.** Drop the log into the [Log Analyzer in Bug Report Mode](/analyzer/?mode=bug-report). It runs client-side, replaces network and link keys with `<KEY:…>`, masks IEEE middle bytes, and extracts the pre-fault ZNP/MT trace. To focus on a single problematic device, open the **Devices & Traffic** tab and click **Bug Report** on that device row (you can also narrow noisy logs using the **Symptom** selector or **Fatal & lifecycle only** toggle).
 
-3. **Open the pre-filled issue.** Click **Open Pre-Filled GitHub Issue**, or **Copy for GitHub** and paste into the [bug report form](https://github.com/smlight-tech/zerostack/issues/new?template=bug_report.yml). Keep the `<!-- zerostack-bug-report v1 -->` Markdown block unchanged.
+3. **Open the pre-filled issue.** Click **Report Issue**, or **Copy** and paste into the [bug report form](https://github.com/smlight-tech/zerostack/issues/new?template=bug_report.yml). Keep the `<!-- zerostack-bug-report v1 -->` Markdown block unchanged.
 
 4. **Complete the form fields** below with what you did, expected behavior, and observed behavior.
 

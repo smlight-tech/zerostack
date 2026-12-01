@@ -58,7 +58,9 @@ Capture from coordinator startup, or at least **500 lines before the first error
 
 3. Read the diagnosis. The summary table shows the firmware version and the signatures found, with the airtime and route findings.
 
-4. In Bug Report Mode, click **Open Pre-Filled GitHub Issue**, or **Copy for GitHub** to copy the Markdown. Continue with [reporting issues](/diagnostics/reporting-issues/).
+4. For a **device-specific report**, open the **Devices & Traffic** tab and click **Bug Report** on the affected device row (or filter in **Bug Report & Export** using the **Symptom** selector and **Fatal & lifecycle only** toggle).
+
+5. In Bug Report Mode, click **Report Issue**, or **Copy** / **Export** to save the Markdown. Continue with [reporting issues](/diagnostics/reporting-issues/).
 
 </Steps>
 
@@ -79,8 +81,16 @@ curl -fsSL https://raw.githubusercontent.com/smlight-tech/zerostack/main/.github
 The script prints its usage as:
 
 ```text
-<path-to-log-file> [--fingerprint | --json | --markdown | --bug-report | --bug-report-json [--ieee=mask|full] [--skip-empty] [--require-context]]
+<path-to-log-file> [--fingerprint | --json | --markdown | --bug-report | --bug-report-json [--ieee=mask|full] [--device=<ieee|nwk|name>] [--symptom=auto|pairing|coordinator|routing|green-power|congestion|startup-backup|sed-drops|security-fc|ota-failure] [--fatal-only] [--skip-empty] [--require-context]]
 ```
+
+| Flag | Purpose |
+| :--- | :--- |
+| `--device=<ieee\|nwk\|name>` | Focus the bug report on a specific device by IEEE address, `0x` NWK address, or friendly name |
+| `--symptom=<preset>` | Filter faults to a symptom category (`auto` default, `pairing`, `coordinator`, `routing`, `green-power`, `congestion`, `startup-backup`, `sed-drops`, `security-fc`, `ota-failure`) |
+| `--fatal-only` | Drop routine non-fatal `MAC_NO_ACK` / `NWK_NO_ROUTE` confirm noise and keep fatal/lifecycle faults |
+| `--ieee=mask\|full` | Mask middle IEEE bytes (default `mask`) or preserve full IEEE addresses |
+| `--require-context` | Exit with code `2` if the log lacks sufficient pre-error MT/ZNP frames |
 
 With `--require-context`, the script exits with code 2 when the log lacks enough pre-error context; capture a fuller log before filing. The repository also bundles a stdio MCP server around the same engine; see [MCP and llms.txt](/diagnostics/mcp-and-llms/).
 

@@ -1,6 +1,6 @@
 ---
 title: '1. Architecture and failure modes'
-description: The engineering pillars of ZeroStack v1.0.0, why stock TI Z-Stack fails on 100 to 300 node meshes, and the SimpleLink F2 dual-core background.
+description: The engineering pillars of ZeroStack, why stock TI Z-Stack fails on 100 to 300 node meshes, and the SimpleLink F2 dual-core background.
 sidebar:
   order: 2
 ---
@@ -9,7 +9,7 @@ import { Aside } from '@astrojs/starlight/components';
 
 Networks of 100 to 300+ nodes on Zigbee2MQTT and Home Assistant ZHA hit scaling ceilings in legacy TI Z-Stack firmware. As measured in the [Part 1 whitepaper](/whitepapers/zerostack-whitepaper-part-1.pdf), the 100–200 device wall comes from O(N) flash scans and linear table walks in firmware rather than 2.4 GHz airtime or Cortex-M4 CPU limits.
 
-## Core engineering pillars in ZeroStack v1.0.0
+## Core engineering pillars in ZeroStack
 
 | Subsystem | ZeroStack change | Measured on CC1352P7 at 48 MHz |
 | :--- | :--- | :--- |
@@ -57,7 +57,7 @@ Networks of 100 to 300+ nodes on Zigbee2MQTT and Home Assistant ZHA hit scaling 
 
 ## Cross-silicon architecture
 
-ZeroStack v1.0.0 runs one unified Zigbee 3.0 / PRO R23 upper stack, O(1) security engine, allocator, and host ZNP/MT + OpenThread RCP transport across both **TI SimpleLink F2** and **Silicon Labs Series 2** SMLIGHT adapters via a thin Platform Abstraction Layer (PAL). Every supported coordinator shares the same deterministic scheduling, queue bounds, and backup-restore behavior regardless of the underlying radio SoC.
+ZeroStack runs one unified Zigbee 3.0 / PRO R23 upper stack, O(1) security engine, allocator, and host ZNP/MT + OpenThread RCP transport across both **TI SimpleLink F2** and **Silicon Labs Series 2** SMLIGHT adapters via a thin Platform Abstraction Layer (PAL). Every supported coordinator shares the same deterministic scheduling, queue bounds, and backup-restore behavior regardless of the underlying radio SoC.
 
 ### TI SimpleLink F2 (SLZB-06 / SLZB-06P7 / SLZB-06P10 / SLZB-07P7 / SLZB-MR series)
 

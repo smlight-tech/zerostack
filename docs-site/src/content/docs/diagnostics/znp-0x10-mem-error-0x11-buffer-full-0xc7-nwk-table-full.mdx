@@ -1,11 +1,11 @@
 ---
 title: '0x10 MEM_ERROR, 0x11 BUFFER_FULL & 0xc7 NWK_TABLE_FULL'
-description: 'Root-cause analysis and ZeroStack v1.0.0 fix for 0x10 MEM_ERROR, 0x11 BUFFER_FULL, 0xc7 NWK_TABLE_FULL, 0xb2 APS_TABLE_FULL, 0xcd NWK_NO_ROUTE, and Ember 0x72/0xa1.'
+description: 'Root-cause analysis and ZeroStack fix for 0x10 MEM_ERROR, 0x11 BUFFER_FULL, 0xc7 NWK_TABLE_FULL, 0xb2 APS_TABLE_FULL, 0xcd NWK_NO_ROUTE, and Ember 0x72/0xa1.'
 tableOfContents: false
 ---
 
 **Affected:** Stock TI Z-Stack 3.x (Zigbee2MQTT `zstack` / Home Assistant ZHA `zigpy-znp`) and Stock Silicon Labs EmberZNet / EZSP (`ember` / `bellows`).  
-**Resolved in:** [SMLIGHT ZeroStack v1.0.0](/hardware/supported-devices/) on all supported SMLIGHT SLZB and SMHUB adapters.
+**Resolved in:** [SMLIGHT ZeroStack](/hardware/supported-devices/) on all supported SMLIGHT SLZB and SMHUB adapters.
 
 ---
 
@@ -85,9 +85,9 @@ On Silicon Labs EFR32 coordinators running EmberZNet:
 
 ## 4. How SMLIGHT ZeroStack Permanently Eliminates These Faults
 
-**[SMLIGHT ZeroStack v1.0.0](/hardware/supported-devices/)** eliminates dynamic heap fragmentation, broadcast lockups, and table starvation across all [supported SMLIGHT adapters](/hardware/supported-devices/):
+**[SMLIGHT ZeroStack](/hardware/supported-devices/)** eliminates dynamic heap fragmentation, broadcast lockups, and table starvation across all [supported SMLIGHT adapters](/hardware/supported-devices/):
 
-| Subsystem / Stress Vector | Stock TI Z-Stack (`DWT->CYCCNT`) | SMLIGHT ZeroStack (v1.0.0) | Hardware-Measured Improvement |
+| Subsystem / Stress Vector | Stock TI Z-Stack (`DWT->CYCCNT`) | SMLIGHT ZeroStack | Hardware-Measured Improvement |
 | :--- | :--- | :--- | :--- |
 | **Dynamic Memory Allocation (`malloc` @ 64 heap holes)** | 2,550 cyc (53.1 µs, O(k) hole walk) | **218 cyc (4.5 µs, O(1) constant time)** | **11.7× faster** (0% fragmentation penalty) |
 | **Timer Start Latency (T=39 timers, 64 heap holes)** | 10,034 cyc (209.0 µs, heap-coupled) | **1,448 cyc (30.2 µs, heap-independent)** | **6.9× faster** |
@@ -108,7 +108,7 @@ On Silicon Labs EFR32 coordinators running EmberZNet:
 
 ### Detailed Hardware Results: Resource Exhaustion & Broadcast Storm Resilience (CC1352P7 @ 48.0 MHz)
 
-| Exhaustion / Broadcast Storm Vector | Legacy Reference Stack | SMLIGHT ZeroStack (v1.0.0) | Operational Outcome |
+| Exhaustion / Broadcast Storm Vector | Legacy Reference Stack | SMLIGHT ZeroStack | Operational Outcome |
 | :--- | :--- | :--- | :--- |
 | **Timers held until allocation refusal** | Uncapped up to harness limit (255) | **Bounded capacity refusal (`NO_TIMER_AVAIL`)** | Runaway timer use is refused cleanly at a bounded limit instead of exhausting memory. |
 | **Heap exhausted to 0 B (keep = 0) + In-band release** | 5/5 pings; recovers (`Δheap = 0 B`) | **5/5 pings; recovers 100% (Δheap = 0 B)** | Control plane remains responsive at 0 B free heap with zero memory leaks after release. |

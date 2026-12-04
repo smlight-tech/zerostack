@@ -109,7 +109,7 @@
   gap: 0.85rem;
 }
 [data-has-hero]:has(.zs-metrics-footer) .hero .copy::before {
-  content: 'ZEROSTACK v1.0.0';
+  content: 'SMLIGHT ZEROSTACK';
   display: inline-block;
   font-family: var(--sl-font-system-mono);
   font-size: var(--sl-text-xs);

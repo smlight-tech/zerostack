@@ -1,6 +1,6 @@
 ---
 title: Stock Z-Stack & EmberZNet vs ZeroStack
-description: Head-to-head real-world smart-home benchmarks (TI Z-Stack and Silicon Labs EmberZNet) plus full-width DWT->CYCCNT cycle-count comparisons for ZeroStack v1.0.0.
+description: Head-to-head real-world smart-home benchmarks (TI Z-Stack and Silicon Labs EmberZNet) plus full-width DWT->CYCCNT cycle-count comparisons for ZeroStack.
 tableOfContents: false
 sidebar:
   order: 1
@@ -8,13 +8,13 @@ sidebar:
 
 import { Aside } from '@astrojs/starlight/components';
 
-ZeroStack **v1.0.0** is benchmarked across two layers: real-world PoE/TCP smart-home workloads on unmodified Zigbee2MQTT & Home Assistant ZHA (**TI SLZB-06P7U** and **Silicon Labs SLZB-06Mg24U**), and hardware-level `DWT->CYCCNT` cycle counts on a **TI CC1352P7 at 48.0 MHz** (1 µs = 48 cycles).
+ZeroStack is benchmarked across two layers: real-world PoE/TCP smart-home workloads on unmodified Zigbee2MQTT & Home Assistant ZHA (**TI SLZB-06P7U** and **Silicon Labs SLZB-06Mg24U**), and hardware-level `DWT->CYCCNT` cycle counts on a **TI CC1352P7 at 48.0 MHz** (1 µs = 48 cycles).
 
 ## Real-world smart-home outcomes (Part 3, TI + SiLabs)
 
 See [Part 3: real-world smart-home benchmarks](/benchmarks/whitepaper/part-3-smart-home/) for full methodology and per-scenario tables.
 
-| Smart-home scenario | Stock TI Z-Stack (SLZB-06P7U) | Stock EmberZNet (SLZB-06Mg24U) | ZeroStack v1.0.0 (TI / SiLabs) |
+| Smart-home scenario | Stock TI Z-Stack (SLZB-06P7U) | Stock EmberZNet (SLZB-06Mg24U) | ZeroStack (TI / SiLabs) |
 | :--- | :--- | :--- | :--- |
 | **10-light room scenes** (25 bursts) | 1,232.6 ms p95 spread | 591.0 ms p95 / 1,820.8 ms max full-room | **249.4 ms** p95 spread (**4.9× tighter** TI) · **255.2 ms** p95 spread, 100% delivery (SiLabs) |
 | **Live 2 Hz control during 64 KB OTA** | 1,247.8 ms p95 / 3,523.9 ms max, 2 timeouts | 264.5 ms p95 / 1,771.2 ms max, 221.6 s OTA | **129.3 / 142.7 ms** @ 115200 (**9.6× lower p95**, TI) · **119.3 ms** p95, **97.4 s** OTA (**2.28× faster**, SiLabs) |
@@ -28,7 +28,7 @@ D is the mesh and non-volatile table depth (D=150 for security and storm tests, 
 
 ## Production impact, by category
 
-| What changes in production | Stock TI Z-Stack | SMLIGHT ZeroStack (v1.0.0) | Real-world impact |
+| What changes in production | Stock TI Z-Stack | SMLIGHT ZeroStack | Real-world impact |
 | :--- | :--- | :--- | :--- |
 | **Per-frame NWK security** (D=150) | Encrypt 533,156 cyc (11.11 ms). Decrypt 532,182 cyc (11.09 ms). Routed hop 22.19 ms. | Encrypt 3,968 cyc (82.7 µs, 0 flash reads). Decrypt 3,824 cyc (79.7 µs, 0 flash reads). Routed hop 7,792 cyc (162 µs). | **134.4× faster** encrypt, **139.2× faster** decrypt. Routed ceiling >6,100 pkt/s against ~45 pkt/s (**135×**). |
 | **TCLK key lookup miss** (300-entry table, first contact) | 1,486,228 cyc (30.96 ms) | 326 cyc (6.8 µs, 0 flash reads) | **4,559× faster**. The oldest-record hit is **1,915× faster**. Removes pairing-interview timeouts. |
@@ -41,7 +41,7 @@ D is the mesh and non-volatile table depth (D=150 for security and storm tests, 
 
 ## Additional measured subsystems
 
-| Subsystem | Stock TI Z-Stack | SMLIGHT ZeroStack (v1.0.0) | Measured speedup |
+| Subsystem | Stock TI Z-Stack | SMLIGHT ZeroStack | Measured speedup |
 | :--- | :--- | :--- | :--- |
 | **TCLK lookup hit** (300-entry table, oldest record, age 383) | 620,396 cyc (12.92 ms) | 324 cyc (6.75 µs, 0 flash reads) | **1,915×** (Slot 0 hit: **7.1×**, Slot 299 hit: **9.1×**) |
 | **Per-frame APS TX security** (300-peer table, D=0..100) | 52,909–409,301 cyc (up to 8.53 ms) | 5,410–5,424 cyc (113 µs) | Up to **75.5×** |

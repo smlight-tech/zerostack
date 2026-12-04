@@ -1,11 +1,11 @@
 ---
 title: 'SRSP AF dataRequestExt 6000ms timeout'
-description: 'Root-cause analysis and ZeroStack v1.0.0 fix for SRSP AF dataRequest/dataRequestExt 6000ms timeouts, TCLK interview timeouts (0xa7), and ZNP SREQ lockups.'
+description: 'Root-cause analysis and ZeroStack fix for SRSP AF dataRequest/dataRequestExt 6000ms timeouts, TCLK interview timeouts (0xa7), and ZNP SREQ lockups.'
 tableOfContents: false
 ---
 
 **Affected:** Stock TI Z-Stack 3.x (Zigbee2MQTT `zstack` / Home Assistant ZHA `zigpy-znp`).  
-**Resolved in:** [SMLIGHT ZeroStack v1.0.0](/hardware/supported-devices/) on all supported SMLIGHT SLZB and SMHUB adapters.
+**Resolved in:** [SMLIGHT ZeroStack](/hardware/supported-devices/) on all supported SMLIGHT SLZB and SMHUB adapters.
 
 ---
 
@@ -71,9 +71,9 @@ If you are still running legacy stock Z-Stack firmware and cannot immediately fl
 
 ## 4. How SMLIGHT ZeroStack Permanently Eliminates This Fault
 
-**[SMLIGHT ZeroStack v1.0.0](https://smlight.tech/software/zerostack)** eliminates `SRSP` timeouts and interview stalls across all [supported SMLIGHT adapters](/hardware/supported-devices/):
+**[SMLIGHT ZeroStack](https://smlight.tech/software/zerostack)** eliminates `SRSP` timeouts and interview stalls across all [supported SMLIGHT adapters](/hardware/supported-devices/):
 
-| Operation / Stress Scenario (D=150..300) | Stock TI Z-Stack (`DWT->CYCCNT`) | SMLIGHT ZeroStack (v1.0.0) | Hardware-Measured Improvement |
+| Operation / Stress Scenario (D=150..300) | Stock TI Z-Stack (`DWT->CYCCNT`) | SMLIGHT ZeroStack | Hardware-Measured Improvement |
 | :--- | :--- | :--- | :--- |
 | **Per-Frame NWK Encrypt (D=150)** | 533,156 cyc (11.11 ms) | **3,968 cyc (82.7 µs, 0 flash reads)** | **134.4× faster** (O(1) constant time) |
 | **Per-Frame NWK Decrypt (D=150)** | 532,182 cyc (11.09 ms) | **3,824 cyc (79.7 µs, 0 flash reads)** | **139.2× faster** (O(1) constant time) |

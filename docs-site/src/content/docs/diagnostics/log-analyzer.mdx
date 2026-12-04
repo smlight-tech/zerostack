@@ -31,19 +31,35 @@ Never paste a raw `coordinator_backup.json`, `configuration.yaml`, or unscrubbed
 
 ## Capture a debug log
 
-Enable `debug` logging before capturing. `info` and `error` logs only show the final timeout or status code; `debug` logs record the ZNP/MT frames exchanged before the fault so the failure can be reproduced.
+Enable debug logging before capturing. Info and error logs only show the final timeout or status code; debug logs record the ZNP/MT frames exchanged before the fault so the failure can be reproduced.
 
 <Tabs syncKey="host">
-  <TabItem label="Zigbee2MQTT">
+<TabItem label="Zigbee2MQTT">
 
-Set `advanced: log_level: debug` in `configuration.yaml` (or launch with `DEBUG=zigbee-herdsman*` so raw `znp:SREQ` / `znp:AREQ` frames are recorded), restart, reproduce the problem once, and download the log file.
+Enable debug logging in `configuration.yaml`:
 
-  </TabItem>
-  <TabItem label="Home Assistant ZHA">
+```yaml
+advanced:
+  log_level: debug
+```
 
-Go to **Settings → Devices & services → Zigbee Home Automation**, click **`⋮` → Enable debug logging**, reproduce the problem (or click **`⋮` → Reload** if it happens on startup), then click **Disable debug logging** to download the log. Alternatively set `zigpy_znp: debug` under `logger:` → `logs:`.
+Alternatively, launch with `DEBUG=zigbee-herdsman*` to capture raw ZNP frames. Restart, reproduce the problem once, and download the log file.
 
-  </TabItem>
+</TabItem>
+<TabItem label="Home Assistant ZHA">
+
+Enable via the UI or `configuration.yaml`:
+
+- UI: go to **Settings → Devices & services → Zigbee Home Automation**, select **⋮ → Enable debug logging**, reproduce the problem (or select **⋮ → Reload** if it happens on startup), then select **Disable debug logging** to download the log.
+- YAML: add the following to `configuration.yaml`, then restart, reproduce once, and download the log:
+
+  ```yaml
+  logger:
+    logs:
+      zigpy_znp: debug
+  ```
+
+</TabItem>
 </Tabs>
 
 Capture from coordinator startup, or at least **500 lines before the first error**. The analyzer refuses reports without that pre-error context.
@@ -66,33 +82,39 @@ Capture from coordinator startup, or at least **500 lines before the first error
 
 ## Use it from the command line
 
-The same analyzer ships as a Node script in the repository, which is useful for servers without a desktop browser. With a local clone:
+The same analyzer ships as a Node script in the repository, which is useful for servers without a desktop browser:
 
 ```bash frame="none"
+# With a local clone
 node .github/scripts/z2m-log-analyzer.mjs <path-to-log> --bug-report --require-context
+
+# Without a clone (stream directly)
+curl -fsSL https://raw.githubusercontent.com/smlight-tech/zerostack/main/.github/scripts/z2m-log-analyzer.mjs \
+  | node - <path-to-log> --bug-report --require-context
 ```
-
-Without a clone, stream the script:
-
-```bash frame="none"
-curl -fsSL https://raw.githubusercontent.com/smlight-tech/zerostack/main/.github/scripts/z2m-log-analyzer.mjs | node - <path-to-log> --bug-report --require-context
-```
-
-The script prints its usage as:
 
 ```text
-<path-to-log-file> [--fingerprint | --json | --markdown | --bug-report | --bug-report-json [--ieee=mask|full] [--device=<ieee|nwk|name>] [--symptom=auto|pairing|coordinator|routing|green-power|congestion|startup-backup|sed-drops|security-fc|ota-failure] [--fatal-only] [--skip-empty] [--require-context]]
+Usage:
+  z2m-log-analyzer.mjs <path-to-log> [mode] [options]
+
+Modes:
+  --fingerprint             Print coordinator/firmware fingerprint
+  --json                    Output structured JSON diagnosis
+  --markdown                Output Markdown diagnosis
+  --bug-report              Generate redacted GitHub bug report block
+  --bug-report-json         Generate redacted bug report as JSON
+
+Options:
+  --device=<ieee|nwk|name>  Focus report on one device (IEEE, hex NWK, or friendly name)
+  --symptom=<preset>        Filter by category: auto (default), pairing, coordinator,
+                            routing, green-power, congestion, startup-backup,
+                            sed-drops, security-fc, ota-failure
+  --fatal-only              Drop non-fatal MAC_NO_ACK / NWK_NO_ROUTE confirm noise
+  --ieee=mask|full          Mask middle IEEE bytes (default: mask) or keep full IEEE
+  --require-context         Exit with code 2 if pre-error MT/ZNP frames are missing
 ```
 
-| Flag | Purpose |
-| :--- | :--- |
-| `--device=<ieee\|nwk\|name>` | Focus the bug report on a specific device by IEEE address, `0x` NWK address, or friendly name |
-| `--symptom=<preset>` | Filter faults to a symptom category (`auto` default, `pairing`, `coordinator`, `routing`, `green-power`, `congestion`, `startup-backup`, `sed-drops`, `security-fc`, `ota-failure`) |
-| `--fatal-only` | Drop routine non-fatal `MAC_NO_ACK` / `NWK_NO_ROUTE` confirm noise and keep fatal/lifecycle faults |
-| `--ieee=mask\|full` | Mask middle IEEE bytes (default `mask`) or preserve full IEEE addresses |
-| `--require-context` | Exit with code `2` if the log lacks sufficient pre-error MT/ZNP frames |
-
-With `--require-context`, the script exits with code 2 when the log lacks enough pre-error context; capture a fuller log before filing. The repository also bundles a stdio MCP server around the same engine; see [MCP and llms.txt](/diagnostics/mcp-and-llms/).
+The repository also bundles a stdio MCP server around the same engine; see [MCP and llms.txt](/diagnostics/mcp-and-llms/).
 
 ## Diagnostic guides by symptom
 

@@ -1,11 +1,11 @@
 ---
 title: '0xe9 MAC_NO_ACK & sleepy child drops'
-description: 'Root-cause analysis and ZeroStack v1.0.0 fix for MAC_NO_ACK (0xe9/233), 0xf0 MAC_TRANSACTION_EXPIRED, 0xf1 MAC_TRANSACTION_OVERFLOW, and sleepy Aqara/Tuya child drops.'
+description: 'Root-cause analysis and ZeroStack fix for MAC_NO_ACK (0xe9/233), 0xf0 MAC_TRANSACTION_EXPIRED, 0xf1 MAC_TRANSACTION_OVERFLOW, and sleepy Aqara/Tuya child drops.'
 tableOfContents: false
 ---
 
 **Affected:** Stock TI Z-Stack 3.x (Zigbee2MQTT `zstack` / Home Assistant ZHA `zigpy-znp`) and Stock Silicon Labs EmberZNet / EZSP (`ember` / `bellows`).  
-**Resolved in:** [SMLIGHT ZeroStack v1.0.0](/hardware/supported-devices/) on all supported SMLIGHT SLZB and SMHUB adapters.
+**Resolved in:** [SMLIGHT ZeroStack](/hardware/supported-devices/) on all supported SMLIGHT SLZB and SMHUB adapters.
 
 ---
 
@@ -77,7 +77,7 @@ Because software on the main MCU cannot parse the `MAC_DATA_REQ`, walk the NWK i
 
 ## 4. How SMLIGHT ZeroStack Eliminates Sleepy-Device Bottlenecks (`0xe9`, `0xf0`, and `0xf1`)
 
-While both stock TI Z-Stack and ZeroStack use the same SimpleLink F2 Cortex-M0 CPE hardware pending-address table and hardware FP=1 auto-ACK mechanism in radio RAM, **[SMLIGHT ZeroStack v1.0.0](/hardware/supported-devices/)** eliminates upper-MAC indirect poll timeouts and buffer starvation across all [supported SMLIGHT adapters](/hardware/supported-devices/):
+While both stock TI Z-Stack and ZeroStack use the same SimpleLink F2 Cortex-M0 CPE hardware pending-address table and hardware FP=1 auto-ACK mechanism in radio RAM, **[SMLIGHT ZeroStack](/hardware/supported-devices/)** eliminates upper-MAC indirect poll timeouts and buffer starvation across all [supported SMLIGHT adapters](/hardware/supported-devices/):
 
 - **Zero Flash-Read Stalls During Sleepy Poll Windows (Eliminates Poll-Turnaround `0xe9` & `0xf0`)**:
   - After the Cortex-M0 RF Core replies to a sleepy child's `MAC_DATA_REQ` with FP=1, the main CPU must dequeue, encrypt, and transmit the held indirect packet before the sleepy sensor's receive window closes. On legacy Z-Stack, O(N⋅P) flash security scans (11.11 ms per NWK encrypt, 30.96 ms per TCLK miss), multi-millisecond NVRAM compactions, and 3.00 s broadcast echo stalls block the main CPU so the indirect frame is transmitted too late (after the ZED has already timed out and powered down its receiver, failing with `0xe9: MAC_NO_ACK`).

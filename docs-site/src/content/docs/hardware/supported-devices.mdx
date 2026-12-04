@@ -1,13 +1,13 @@
 ---
 title: Supported devices
-description: SMLIGHT coordinators supported by ZeroStack v1.0.0 across TI SimpleLink F2 and Silicon Labs EFR32MG24 / EFR32MG26 silicon families.
+description: SMLIGHT coordinators supported by ZeroStack across TI SimpleLink F2 and Silicon Labs EFR32MG21 / EFR32MG24 / EFR32MG26 silicon families.
 sidebar:
   order: 1
 ---
 
 import { Aside } from '@astrojs/starlight/components';
 
-ZeroStack **v1.0.0** ships as a unified Zigbee 3.0 / PRO R23 Coordinator (ZNP), Standalone Zigbee Router (ZR), and OpenThread RCP (Spinel) image across TI SimpleLink F2 and Silicon Labs EFR32MG24 / EFR32MG26 SMLIGHT coordinators. All models run a DMA-driven UART.
+ZeroStack ships as a unified Zigbee 3.0 / PRO R23 Coordinator (ZNP), Standalone Zigbee Router (ZR), and OpenThread RCP (Spinel) image across TI SimpleLink F2 and Silicon Labs EFR32MG21, EFR32MG24, and EFR32MG26 SMLIGHT coordinators. All models run a DMA-driven UART.
 
 ## By silicon family
 
@@ -16,8 +16,11 @@ ZeroStack **v1.0.0** ships as a unified Zigbee 3.0 / PRO R23 Coordinator (ZNP), 
 | **TI CC2652P** | ARM Cortex-M4F @ 48 MHz + Cortex-M0 CPE | 352 KB Flash / **88 KB SRAM** | **SLZB-06**, **SLZB-06U**, **SLZB-MR2** | 200-node table capacity, high-density source routes, indirect queue quota isolation |
 | **TI CC2652P7** | ARM Cortex-M4F @ 48 MHz + Cortex-M0 CPE | 704 KB Flash / **144 KB SRAM** | **SLZB-06P7**, **SLZB-06P7U**, **SLZB-07P7**, **SLZB-MR1** | 300-node table and TCLK capacity, high-density source routes, indirect queue isolation |
 | **TI CC2674P10** | ARM Cortex-M33 @ 48 MHz + Cortex-M0 CPE | 1024 KB Flash / **256 KB SRAM** | **SLZB-06P10**, **SLZB-07P10**, **SLZB-MR3**, **SLZB-MR4**, **SLZB-MRW10**, **SLZB-Ultima** | Max-scale node and TCLK capacity, expanded concentrator source routing and indirect buffer pools |
-| **Silicon Labs EFR32MG24** | ARM Cortex-M33F @ 78 MHz | 1024 KB Flash / **128 KB SRAM** | **SLZB-06Mg24**, **SLZB-06Mg24U**, **SLZB-07Mg24**, **SLZB-MR3**, **SLZB-Ultima** | 300-node table and TCLK capacity, high-density source routes, indirect queue isolation, DMA UART |
-| **Silicon Labs EFR32MG26** | ARM Cortex-M33F @ 78 MHz | 3200 KB Flash / **512 KB SRAM** | **SLZB-06Mg26**, **SLZB-06Mg26U**, **SLZB-07Mg26**, **SLZB-MR4** | Unified Zigbee 3.0 ZNP / Router / OpenThread RCP, expanded RAM and source-route headroom, DMA UART |
+| **Silicon Labs EFR32MG21**† | ARM Cortex-M33 @ 80 MHz | 768 KB Flash / **64 KB SRAM** | **SLZB-06M**, **SLZB-06MU**, **SLZB-07** | 128-node table capacity, unified Zigbee 3.0 ZNP / Router / OpenThread RCP, DMA UART |
+| **Silicon Labs EFR32MG24**† | ARM Cortex-M33F @ 78 MHz | 1024 KB Flash / **128 KB SRAM** | **SLZB-06Mg24**, **SLZB-06Mg24U**, **SLZB-07Mg24**, **SLZB-MR3**, **SLZB-Ultima** | 300-node table and TCLK capacity, high-density source routes, indirect queue isolation, DMA UART |
+| **Silicon Labs EFR32MG26**† | ARM Cortex-M33F @ 78 MHz | 3200 KB Flash / **512 KB SRAM** | **SLZB-06Mg26**, **SLZB-06Mg26U**, **SLZB-07Mg26**, **SLZB-MR4** | Unified Zigbee 3.0 ZNP / Router / OpenThread RCP, expanded RAM and source-route headroom, DMA UART |
+
+† Silicon Labs firmware requires **SLZB-OS 3.4.6 or newer**.
 
 ## By model
 
@@ -26,9 +29,11 @@ ZeroStack **v1.0.0** ships as a unified Zigbee 3.0 / PRO R23 Coordinator (ZNP), 
 | **SLZB-06** | SLZB-06 | CC2652P |
 | | SLZB-06P7 | CC2652P7 |
 | | SLZB-06P10 | CC2674P10 |
+| | SLZB-06M | EFR32MG21 |
 | | SLZB-06Mg24 | EFR32MG24 |
 | | SLZB-06Mg26 | EFR32MG26 |
-| **SLZB-07** | SLZB-07P7 | CC2652P7 |
+| **SLZB-07** | SLZB-07 | EFR32MG21 |
+| | SLZB-07P7 | CC2652P7 |
 | | SLZB-07P10 | CC2674P10 |
 | | SLZB-07Mg24 | EFR32MG24 |
 | | SLZB-07Mg26 | EFR32MG26 |
@@ -43,12 +48,12 @@ All U (USB-passthrough) variants are supported using the same firmware as their 
 
 ## Per-chip scaling
 
-RAM pools and routing tables are sized per silicon profile: 88 KB on CC2652P, 144 KB on CC2652P7, 256 KB on CC2674P10, 128 KB on EFR32MG24, and 512 KB on EFR32MG26, with Many-to-One Concentrator source routing scaled to match.
+RAM pools and routing tables are sized per silicon profile: 88 KB on CC2652P, 144 KB on CC2652P7, 256 KB on CC2674P10, 64 KB on EFR32MG21, 128 KB on EFR32MG24, and 512 KB on EFR32MG26, with Many-to-One Concentrator source routing scaled to match.
 
 On the TI SimpleLink F2 families, the Cortex-M0 RF core exposes 32 hardware short-address pending-address slots in radio RAM. ZeroStack pairs that table with bounded per-child indirect queue quotas; see the [silicon note](/diagnostics/ti-f2-cc1352p7-cc2652-rf-core-swi-and-pending-table-errata/) for details.
 
 <Aside type="caution" title="Silicon Labs EmberZNet rollback caveat">
-ZeroStack exposes the same ZNP/MT host interface (`adapter: zstack` / `znp`) on both TI and Silicon Labs EFR32MG24 / EFR32MG26 coordinators. This caveat only applies if you roll back to a **stock 12-key-slot EmberZNet** build with more than 12 link keys in your backup (for example, after pairing additional devices under ZeroStack). Keep your pre-migration backup if you plan to roll back to stock 12-slot firmware; SMLIGHT's upcoming **128-key-slot EmberZNet** build removes this 12-slot limit.
+ZeroStack exposes the same ZNP/MT host interface (`zstack` in Zigbee2MQTT or **ZNP / TI Z-Stack** in ZHA) on both TI and Silicon Labs EFR32MG21 / EFR32MG24 / EFR32MG26 coordinators. This caveat only applies if you roll back to a **stock 12-key-slot EmberZNet** build with more than 12 link keys in your backup (for example, after pairing additional devices under ZeroStack). Keep your pre-migration backup if you plan to roll back to stock 12-slot firmware; SMLIGHT's upcoming **128-key-slot EmberZNet** build removes this 12-slot limit.
 </Aside>
 
 <Aside type="note" title="Benchmark hardware">

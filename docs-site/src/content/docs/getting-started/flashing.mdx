@@ -7,14 +7,14 @@ sidebar:
 
 import { Steps, Aside, LinkButton } from '@astrojs/starlight/components';
 
-ZeroStack **v1.0.0** is a drop-in replacement for stock TI Z-Stack (`zstack` / `znp`) and Silicon Labs EmberZNet in **Zigbee2MQTT** and **Home Assistant ZHA**. Restoring your coordinator backup keeps all paired devices on the network.
+ZeroStack is a drop-in replacement for stock TI Z-Stack and Silicon Labs EmberZNet in **Zigbee2MQTT** and **Home Assistant ZHA**. Restoring your coordinator backup keeps all paired devices on the network.
 
 <LinkButton href="https://smlight.tech/software/zerostack" icon="external">Open the SMLIGHT Web Flasher</LinkButton>
 
 ## Before you flash
 
 <Aside type="caution" title="Check your model first">
-ZeroStack v1.0.0 supports TI SimpleLink F2 (CC2652P, CC2652P7, CC2674P10) and Silicon Labs EFR32MG24 / EFR32MG26 coordinators on the [supported devices](/hardware/supported-devices/) page.
+ZeroStack supports TI SimpleLink F2 (CC2652P, CC2652P7, CC2674P10) and Silicon Labs EFR32MG24 / EFR32MG26 coordinators on the [supported devices](/hardware/supported-devices/) page.
 </Aside>
 
 Take a fresh network backup before flashing; the host restores your PAN from it on first boot.
@@ -30,9 +30,9 @@ Both files contain your network key and device link keys. Keep them private and 
 
 1. **Back up the coordinator.** Verify `coordinator_backup.json` in Zigbee2MQTT or download the ZHA backup above.
 
-2. **Flash ZeroStack.** Use the [SMLIGHT Web Flasher](https://smlight.tech/software/zerostack) or update from **SLZB-OS** (see the [SLZB-06 manual](https://smlight.tech/manual/slzb-06/)).
+2. **Flash ZeroStack.** Update over the network from **SLZB-OS** / the **Home Assistant Update entity** (TCP socket connections do not conflict with OTA, so you do not need to stop Zigbee2MQTT beforehand), or flash over USB with the [SMLIGHT Web Flasher](https://smlight.tech/software/zerostack) (stop Zigbee2MQTT/ZHA first if using USB so the serial port is free; see the [SLZB-06 manual](https://smlight.tech/manual/slzb-06/)).
 
-3. **Start Zigbee2MQTT or ZHA.** Use `zstack` or `znp` as the adapter (if migrating from Silicon Labs EmberZNet, switch `ember` / `ezsp` to `zstack`). On startup, the host detects the blank NVRAM and restores your PAN ID, IEEE address, network key, and link keys from the backup.
+3. **Restart or start Zigbee2MQTT or ZHA.** If Zigbee2MQTT or ZHA was already running during an SLZB-OS / Home Assistant OTA, **you must restart it immediately after the update completes** so it re-initializes the coordinator and re-registers endpoints. Use the `zstack` adapter in Zigbee2MQTT or **ZNP / TI Z-Stack** in Home Assistant ZHA (if migrating from Silicon Labs EmberZNet, switch from `ember` or `ezsp` to `zstack` in Zigbee2MQTT, or choose **ZNP / TI Z-Stack** in ZHA). On startup, the host detects blank NVRAM and restores your PAN ID, IEEE address, network key, and link keys from the backup.
 
 </Steps>
 
@@ -41,7 +41,7 @@ See [Host setup](/getting-started/host-setup/) for Zigbee2MQTT and ZHA settings.
 ## Release binary notes
 
 - **Distribution.** Firmware releases are distributed via the SLZB-OS update server and the [SMLIGHT Web Flasher](https://smlight.tech/software/zerostack).
-- **Firmware license.** Binaries are proprietary SMLIGHT software under [`FIRMWARE_LICENSE.md`](https://github.com/smlight-tech/zerostack/blob/main/FIRMWARE_LICENSE.md). Use is permitted on authentic, supported SMLIGHT hardware; flashing non-SMLIGHT hardware or clones, reverse engineering, binary patching, and unauthorized commercial redistribution are prohibited.
+- **Firmware license.** Binaries are proprietary SMLIGHT software under [FIRMWARE LICENSE](https://smlight.tech/media/legal/licenses/restrictive-smlight-firmware-v20261025.txt). Use is permitted on authentic, supported SMLIGHT hardware; flashing non-SMLIGHT hardware or clones, reverse engineering, binary patching, and unauthorized commercial redistribution are prohibited.
 - **Documentation license.** Guides, diagnostic catalogs, `llms.txt` / `llms-full.txt`, and client-side analyzer assets are Apache-2.0 licensed.
 - **Version string.** Quote the ZeroStack version reported by the SLZB web UI or the [Log Analyzer](/diagnostics/log-analyzer/) summary table when filing an issue.
 

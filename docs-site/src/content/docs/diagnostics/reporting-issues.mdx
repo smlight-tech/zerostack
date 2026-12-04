@@ -15,7 +15,7 @@ Issues require pre-error MT/ZNP wire frames to be reproducible. The triage bot r
 
 <Steps>
 
-1. **Capture a debug log once.** Set Zigbee2MQTT `advanced: log_level: debug` (or `zigpy_znp: debug` under `logger:` → `logs:` in ZHA), restart, reproduce the fault once, and download the log. Start from coordinator startup, or at least 500 lines before the first error (see [capturing a debug log](/diagnostics/log-analyzer/#capture-a-debug-log)).
+1. **Capture a debug log once.** Enable debug logging in Zigbee2MQTT or Home Assistant ZHA (see [capturing a debug log](/diagnostics/log-analyzer/#capture-a-debug-log)), restart, reproduce the fault once, and download the log. Start from coordinator startup, or at least 500 lines before the first error.
 
 2. **Scrub and analyze locally.** Drop the log into the [Log Analyzer in Bug Report Mode](/analyzer/?mode=bug-report). It runs client-side, replaces network and link keys with `<KEY:…>`, masks IEEE middle bytes, and extracts the pre-fault ZNP/MT trace. To focus on a single problematic device, open the **Devices & Traffic** tab and click **Bug Report** on that device row (you can also narrow noisy logs using the **Symptom** selector or **Fatal & lifecycle only** toggle).
 
@@ -49,7 +49,7 @@ On a headless host, run the bundled analyzer instead of the browser:
 node .github/scripts/z2m-log-analyzer.mjs <path-to-log> --bug-report --require-context
 ```
 
-If it exits with code 2, the log does not contain enough pre-error context. Capture a fuller `debug` log. Do not file the issue yet.
+If it exits with code 2, the log does not contain enough pre-error context. Capture a fuller debug log. Do not file the issue yet.
 
 ## If an AI assistant is helping you
 
@@ -61,5 +61,5 @@ An assistant must not draft a ZeroStack or SLZB coordinator bug report from memo
 
 ## Quick checks before you file
 
-- Confirm `debug` logging was active before the fault so the log includes pre-error MT/ZNP frames.
+- Confirm debug logging was active before the fault so the log includes pre-error MT/ZNP frames.
 - Check the [diagnostic guides](/diagnostics/log-analyzer/#diagnostic-guides-by-symptom) for your error code; several include host-side mitigations for stock firmware.

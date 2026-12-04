@@ -1,11 +1,11 @@
 ---
 title: 'SYS ping 6000ms timeout & SYS_RESET_IND'
-description: 'Root-cause analysis and ZeroStack v1.0.0 fix for adapter connect SRSP SYS ping 6000ms timeouts, NPI parser blackouts, brownout compaction, and SYS_RESET_IND.'
+description: 'Root-cause analysis and ZeroStack fix for adapter connect SRSP SYS ping 6000ms timeouts, NPI parser blackouts, brownout compaction, and SYS_RESET_IND.'
 tableOfContents: false
 ---
 
 **Affected:** Stock TI Z-Stack 3.x (Zigbee2MQTT `zstack` / Home Assistant ZHA `zigpy-znp`).  
-**Resolved in:** [SMLIGHT ZeroStack v1.0.0](/hardware/supported-devices/) on all supported SMLIGHT SLZB and SMHUB adapters.
+**Resolved in:** [SMLIGHT ZeroStack](/hardware/supported-devices/) on all supported SMLIGHT SLZB and SMHUB adapters.
 
 ---
 
@@ -70,9 +70,9 @@ Hardware validation measurements on TI CC1352P7 @ 48.0 MHz (`DWT->CYCCNT`) ident
 
 ## 4. How SMLIGHT ZeroStack Permanently Eliminates This Fault
 
-**[SMLIGHT ZeroStack v1.0.0](https://smlight.tech/software/zerostack)** eliminates warm-reset timeouts, serial blackouts, brownout corruption, and remote OTA crashes across all [supported SMLIGHT adapters](/hardware/supported-devices/):
+**[SMLIGHT ZeroStack](https://smlight.tech/software/zerostack)** eliminates warm-reset timeouts, serial blackouts, brownout corruption, and remote OTA crashes across all [supported SMLIGHT adapters](/hardware/supported-devices/):
 
-| Resilience / Serial / Boot Metric | Stock TI Z-Stack (`DWT->CYCCNT`) | SMLIGHT ZeroStack (v1.0.0) | Hardware-Measured Improvement |
+| Resilience / Serial / Boot Metric | Stock TI Z-Stack (`DWT->CYCCNT`) | SMLIGHT ZeroStack | Hardware-Measured Improvement |
 | :--- | :--- | :--- | :--- |
 | **Hostile UART Serial Framing (6 scenarios: `300 × SOF`, noise, truncated)** | **8.84 s blackout (44 lost pings)** on `300 × SOF`/noise; 1 lost ping (203 ms) on truncated | **0 lost pings across all 6 scenarios (3–55 ms wire-speed recovery; 29 ms on `300 × SOF`, 3 ms on truncated)** | **Zero serial blackouts (0 lost pings vs 44)** |
 | **Host Serial `SYS_PING` Round-Trip (115,200 baud)** | Legacy baseline | **53% fewer total cycles** | **83% faster reply path (53% fewer total cycles)** |
@@ -94,7 +94,7 @@ Hardware validation measurements on TI CC1352P7 @ 48.0 MHz (`DWT->CYCCNT`) ident
 
 ### Detailed Hardware Results: NOR Flash Power-Loss & Brownout Recovery (22,959 Cut Points)
 
-| Brownout Scan / Post-Reboot Scenario | Legacy Reference Stack | SMLIGHT ZeroStack (v1.0.0) | Engineering Outcome |
+| Brownout Scan / Post-Reboot Scenario | Legacy Reference Stack | SMLIGHT ZeroStack | Engineering Outcome |
 | :--- | :--- | :--- | :--- |
 | **Mid-Compaction Power Cut (64 variable records, 32 updated, 1 deleted)** | 20,511 cuts (0 lost, **1 NOR hardware write-verify conflict**) | **22,565 cuts (0 lost, 0 NOR conflicts, 0 boot errors)** | **100% power-fail-safe compaction across all 22,565 cuts.** |
 | **Torn Tail, Large Record (380 byte-level cuts) & Small Record (14 cuts)** | 394 cuts (0 torn payloads) | **394 cuts (0 torn payloads)** | Every cut resolves deterministically to intact prior or new record. |

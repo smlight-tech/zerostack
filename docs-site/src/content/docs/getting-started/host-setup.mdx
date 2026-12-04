@@ -7,12 +7,12 @@ sidebar:
 
 import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
 
-ZeroStack uses the ZNP/MT host protocol across both TI and Silicon Labs (EFR32MG24 / EFR32MG26) coordinators. In Zigbee2MQTT and Home Assistant ZHA, select the `zstack` (or `znp`) adapter—existing TI Z-Stack users keep their config unchanged, while EmberZNet users switch from `ember` / `ezsp` to `zstack`.
+ZeroStack uses the ZNP/MT host protocol across both TI and Silicon Labs (EFR32MG24 / EFR32MG26) coordinators. Use the `zstack` adapter in Zigbee2MQTT or **ZNP / TI Z-Stack** in Home Assistant ZHA—existing TI Z-Stack users keep their config unchanged, while EmberZNet users switch from `ember` or `ezsp` to `zstack` (or **ZNP / TI Z-Stack** in ZHA).
 
 <Tabs syncKey="host">
 <TabItem label="Zigbee2MQTT">
 
-Set `adapter: zstack` (or `znp`) in `configuration.yaml` (replacing `adapter: ember` or `ezsp` if migrating from Silicon Labs EmberZNet). On first boot against a freshly flashed coordinator, Z2M restores the PAN ID, IEEE address, network key, and link keys from `coordinator_backup.json`.
+In `configuration.yaml`, set the adapter to `zstack` (replacing `ember` or `ezsp` if migrating from Silicon Labs EmberZNet):
 
 ```yaml
 serial:
@@ -20,18 +20,22 @@ serial:
   adapter: zstack
 ```
 
-**Debug logging for a bug report.** Set `advanced: log_level: debug` in `configuration.yaml` (or launch with `DEBUG=zigbee-herdsman*` to capture raw `znp:SREQ` / `znp:AREQ` frames), restart, reproduce once, and download the log.
+On first boot against a freshly flashed coordinator, Z2M restores the PAN ID, IEEE address, network key, and link keys from `coordinator_backup.json`.
+
+**Debug logging for a bug report.** Enable debug logging in `configuration.yaml`:
 
 ```yaml
 advanced:
   log_level: debug
 ```
 
+Alternatively, launch with `DEBUG=zigbee-herdsman*` to capture raw ZNP frames. Restart, reproduce once, and download the log.
+
 **Recommended host tuning.** These settings reduce UART and airtime load on both stock firmware and ZeroStack:
 
-- Replace large unicast loops with Zigbee Groups so one `AF_DataRequestExt` groupcast crosses the UART instead of one request per device.
-- Set `min_rep_interval >= 10s` on chatty AC-powered Tuya power plugs.
-- Enable `availability:` with `backoff: true` and `pause_on_backoff_gt: 25`, and mark sleepy battery devices passive so they are not pinged.
+- Replace large unicast loops with Zigbee Groups so a single groupcast crosses the UART instead of one request per device.
+- Set `min_rep_interval` to 10 seconds or higher on chatty AC-powered Tuya power plugs.
+- Enable availability backoff (set `backoff` to `true` and `pause_on_backoff_gt` to `25`), and mark sleepy battery devices as passive so they are not pinged.
 
 </TabItem>
 <TabItem label="Home Assistant ZHA">
@@ -40,8 +44,14 @@ Download a network backup first: **Settings → Devices & Services → Zigbee Ho
 
 **Debug logging for a bug report.** Enable via the UI or `configuration.yaml`:
 
-- UI: go to **Settings → Devices & services → Zigbee Home Automation**, select **`⋮` → Enable debug logging**, reproduce the fault (or select **`⋮` → Reload** for startup faults), then select **Disable debug logging** to download the log.
-- YAML: set `zigpy_znp: debug` under `logger:` → `logs:`, restart, reproduce once, and download the log.
+- UI: go to **Settings → Devices & services → Zigbee Home Automation**, select **⋮ → Enable debug logging**, reproduce the fault (or select **⋮ → Reload** for startup faults), then select **Disable debug logging** to download the log.
+- YAML: add the following to `configuration.yaml`, then restart, reproduce once, and download the log:
+
+  ```yaml
+  logger:
+    logs:
+      zigpy_znp: debug
+  ```
 
 The [Log Analyzer](/diagnostics/log-analyzer/) matches ZHA signatures including `SRSP not received for AF.DataRequestExt.Req` and `DeliveryError`.
 

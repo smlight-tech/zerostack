@@ -22,7 +22,7 @@ import { Aside } from '@astrojs/starlight/components';
 ## Upgrade & Migration Notes
 
 - **From v1.0.0 (or v0.9.14-rc.1):** Direct, non-breaking upgrade. No network re-form or re-pairing is required. If Zigbee2MQTT or ZHA stays running during an SLZB-OS / Home Assistant OTA update, restart it once the update completes.
-- **From Stock Z-Stack or EmberZNet:** Back up your network in Zigbee2MQTT or ZHA before flashing, then restore onto ZeroStack using the standard Z-Stack (`zstack` / `zigpy-znp`) configuration. See [Flashing ZeroStack](/getting-started/flashing/) and [Host setup](/getting-started/host-setup/).
+- **From Stock Z-Stack or EmberZNet:** Back up your network in Zigbee2MQTT or ZHA before flashing, then restore onto ZeroStack using the standard Z-Stack configuration (`zstack` in Zigbee2MQTT or ZNP in ZHA). See [Flashing ZeroStack](/getting-started/flashing/) and [Host setup](/getting-started/host-setup/).
 
 <Aside type="caution" title="Silicon Labs EmberZNet rollback note">
 This caveat only applies if you roll back to a **stock 12-key-slot EmberZNet** build with more than 12 link keys in your backup (for example, after pairing additional devices under ZeroStack). Keep your pre-migration backup if you plan to roll back to stock 12-slot firmware; SMLIGHT's upcoming **128-key-slot EmberZNet** build removes this 12-slot limit.

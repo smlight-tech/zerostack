@@ -1,27 +1,25 @@
 ---
 title: Release notes
-description: ZeroStack v1.0.1 release highlights, upgrade and migration notes for TI and Silicon Labs coordinators, and changelog history.
+description: ZeroStack v1.0.2 release highlights, upgrade and migration notes for TI and Silicon Labs coordinators, and changelog history.
 sidebar:
   order: 3
 ---
 
 import { Aside } from '@astrojs/starlight/components';
 
-**ZeroStack v1.0.1** brings full Thread 1.4 radio feature parity, more headroom on the SLZB-06, and a steadier serial link.
+**ZeroStack v1.0.2** (released **2026-12-10**) improves large-network routing, dense-mesh stability (70+ routers), burst-traffic headroom, and Wi-Fi / Bluetooth coexistence.
 
-## v1.0.1 Highlights
+## v1.0.2 Highlights
 
-- **OpenThread RCP (Thread 1.4 parity):** Full Thread 1.4 feature set on TI and Silicon Labs chips, with tighter Enhanced-ACK timing, steadier scheduled TX recovery, and reliable long-window channel scans.
-- **SLZB-06 (CC2652P) headroom:** Larger tables and smoother handling of multi-device command bursts on 100+ device networks ([#22](https://github.com/smlight-tech/zerostack/issues/22), [#24](https://github.com/smlight-tech/zerostack/issues/24)).
-- **Steadier serial link:** UART TX backpressure paces traffic sent to your hub so confirmations are not lost during sustained bursts, group commands, and startup storms ([#24](https://github.com/smlight-tech/zerostack/issues/24), [#26](https://github.com/smlight-tech/zerostack/issues/26)).
-- **Deduplicated source routes:** Fewer repeated route updates sent to Zigbee2MQTT and Home Assistant ZHA, with a fresh update whenever a route or parent router changes.
-- **Seamless reconnects:** Keeps the negotiated serial baud rate across hardware and SLZB-OS resets on both TI and Silicon Labs targets, and reports a single clean reset.
-- **Radio reliability:** Fixes in how TI chips filter incoming frames and how Silicon Labs chips run long-window channel scans.
-- **Experimental EFR32MG21 support:** Experimental unified builds for EFR32MG21 models (SLZB-06M, SLZB-06MU, and SLZB-07) join the Silicon Labs builds, which are coming soon and require **SLZB-OS 3.4.6 or newer**.
+- **Faster, cleaner scene & large-mesh routing:** Zigbee PRO R23.2 route request pacing with round-robin scheduling, reduced redundant Route Request / MTORR broadcast chatter, and automatic 1-hop self-healing that clears stale multi-hop routes once direct links recover.
+- **Dense-network stability (70+ routers):** Expanded neighbor tracking protects established routers from churn eviction, while brief single-packet RF misses no longer immediately drop healthy routes.
+- **Burst-traffic headroom:** Dedicated retry/overflow queueing and reserved control-buffer headroom prevent offline devices from blocking healthy ones during simultaneous multi-device commands.
+- **Wi-Fi & Bluetooth coexistence (TI adapters):** Improved clear-channel assessment (CCA) handling so nearby Wi-Fi/Bluetooth activity causes fewer pauses or lag.
+- **Zigbee2MQTT & ZHA compatibility:** Fixed groupcast and broadcast `AF_DATA_CONFIRM` handling.
 
 ## Upgrade & Migration Notes
 
-- **From v1.0.0 (or v0.9.14-rc.1):** Direct, non-breaking upgrade. No network re-form or re-pairing is required. If Zigbee2MQTT or ZHA stays running during an SLZB-OS / Home Assistant OTA update, restart it once the update completes.
+- **From v1.0.0 or v1.0.1:** Direct, non-breaking upgrade. No network re-form or re-pairing is required. If Zigbee2MQTT or ZHA stays running during an SLZB-OS / Home Assistant OTA update, restart it once the update completes.
 - **From Stock Z-Stack or EmberZNet:** Back up your network in Zigbee2MQTT or ZHA before flashing, then restore onto ZeroStack using the standard Z-Stack configuration (`zstack` in Zigbee2MQTT or ZNP in ZHA). See [Flashing ZeroStack](/getting-started/flashing/) and [Host setup](/getting-started/host-setup/).
 
 <Aside type="caution" title="Silicon Labs EmberZNet rollback note">
@@ -31,9 +29,26 @@ This caveat only applies if you roll back to a **stock 12-key-slot EmberZNet** b
 ## Previous Releases
 
 <details class="zs-details">
-<summary>View v1.0.0 release notes</summary>
+<summary>View v1.0.1 release notes (2026-12-04)</summary>
 
-**ZeroStack v1.0.0** is the first production-ready stable release of SMLIGHT's multi-silicon Zigbee 3.0 / PRO R23 and OpenThread RCP firmware.
+**ZeroStack v1.0.1** (released **2026-12-04**) brings full Thread 1.4 radio feature parity, more headroom on the SLZB-06, and a steadier serial link.
+
+### v1.0.1 Highlights
+
+- **OpenThread RCP (Thread 1.4 parity):** Full Thread 1.4 feature set on TI and Silicon Labs chips, with tighter Enhanced-ACK timing, steadier scheduled TX recovery, and reliable long-window channel scans.
+- **SLZB-06 (CC2652P) headroom:** Larger tables and smoother handling of multi-device command bursts on 100+ device networks ([#22](https://github.com/smlight-tech/zerostack/issues/22), [#24](https://github.com/smlight-tech/zerostack/issues/24)).
+- **Steadier serial link:** UART TX backpressure paces traffic sent to your hub so confirmations are not lost during sustained bursts, group commands, and startup storms ([#24](https://github.com/smlight-tech/zerostack/issues/24), [#26](https://github.com/smlight-tech/zerostack/issues/26)).
+- **Deduplicated source routes:** Fewer repeated route updates sent to Zigbee2MQTT and Home Assistant ZHA, with a fresh update whenever a route or parent router changes.
+- **Seamless reconnects:** Keeps the negotiated serial baud rate across hardware and SLZB-OS resets on both TI and Silicon Labs targets, and reports a single clean reset.
+- **Radio reliability:** Fixes in how TI chips filter incoming frames and how Silicon Labs chips run long-window channel scans.
+- **Experimental EFR32MG21 support:** Experimental unified builds for EFR32MG21 models (SLZB-06M, SLZB-06MU, and SLZB-07) join the Silicon Labs builds, which are coming soon and require **SLZB-OS 3.4.6 or newer**.
+
+</details>
+
+<details class="zs-details">
+<summary>View v1.0.0 release notes (2026-11-29)</summary>
+
+**ZeroStack v1.0.0** (released **2026-11-29**) is the first production-ready stable release of SMLIGHT's multi-silicon Zigbee 3.0 / PRO R23 and OpenThread RCP firmware.
 
 Following an extensive beta and release-candidate cycle across real networks, v1.0.0 establishes the stable baseline for both Texas Instruments and Silicon Labs SMLIGHT coordinators and dongles.
 

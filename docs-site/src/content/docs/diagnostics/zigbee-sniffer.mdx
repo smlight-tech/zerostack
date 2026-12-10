@@ -1,0 +1,52 @@
+---
+title: Zigbee Sniffer (SLZB-OS App)
+description: Capture live IEEE 802.15.4 and Zigbee packets directly on SMLIGHT EFR32 coordinators (SLZB-OS App) and stream ZEP v2 frames to Wireshark without a USB stick.
+sidebar:
+  order: 4
+---
+
+import { Steps, Aside } from '@astrojs/starlight/components';
+
+**Zigbee Sniffer (`v1.0.0`)** is an SLZB-OS Berry app (`zb_sniffer`) that turns an EFR32 radio on your coordinator into a live IEEE 802.15.4 / Zigbee packet sniffer. Captured frames are decoded in the app's web page and/or streamed live to **Wireshark** over UDP. It works like the `sniff` command of [ember-zli](https://github.com/Nerivec/ember-zli), but runs directly on the coordinator — no extra USB sniffer stick and no PC-side capture tool are needed.
+
+## Requirements
+
+- **Coordinator hardware:** An **ESP32-S3** based SMLIGHT coordinator (**U series**, **MRU**, **Ultima**) running **SLZB-OS `v3.4.2.dev1` or newer** (`ZB.isEFR()` / `ZB.getFirmwareType()`, fixed `ZB.readBytes()`).
+- **Radio & firmware:** Any **EFR32** radio (**EFR32MG21**, **EFR32MG24**, **EFR32MG26**) running official Zigbee coordinator (**EmberZNet NCP**) firmware.
+- **Channels:** `11–26` (the channel can be changed live while sniffing).
+
+<Aside type="caution" title="Radio socket is paused while sniffing">
+While sniffing, the radio is taken from the Zigbee socket: its own Zigbee network stops working and Zigbee2MQTT / ZHA connected to that radio lose connection. On **Stop** (or when the app script stops), the radio is restarted and hosts reconnect.
+
+To sniff the network your coordinator is actively running, use a **second radio** on a multi-radio device (**MRU**, **Ultima**) or run the sniffer on a **second coordinator**. The radio operates strictly in `mfglib` receive-only mode and never transmits.
+</Aside>
+
+## Install
+
+Install from **Apps → APPS repository** in the SLZB-OS web UI, or via **Apps → Local APP installer** using the archive from `dist/zb_sniffer.zip`. Files are extracted to `/beapps/zb_sniffer/` on the device.
+
+## Packet log & headless streaming
+
+- **In-browser packet log:** Displays every frame with timestamp, LQI, RSSI, length, and decoded **IEEE 802.15.4 MAC** and **Zigbee NWK** headers (frame type, PAN, MAC and NWK addresses, beacons with permit join / extended PAN ID, MAC and NWK commands). **APS / ZCL** layers are decoded for frames without NWK security. Click any row for all decoded fields and a HEX dump; filter by frame type or text (address, PAN, info, hex), pause, or toggle autoscroll.
+- **Headless / boot mode:** With **Send to Wireshark**, **Start sniffing when the app starts**, and **Start on boot** enabled on the app card, the coordinator keeps streaming to Wireshark without the app page open.
+- **Capture storage:** Traffic is not saved to files on the coordinator because device flash storage is small. Save captures in Wireshark instead.
+
+## Stream live to Wireshark
+
+Every frame is sent as a **ZEP v2** UDP datagram (port `17754` by default) to the PC running Wireshark.
+
+<Steps>
+
+1. In the **Zigbee Sniffer** app page, enable **Send to Wireshark** and enter the IP address of the PC running Wireshark (UDP port `17754`).
+
+2. In Wireshark on that PC, capture on the active network interface with the display filter `zep`. No separate listener process needs to run on the port — Wireshark decodes ZEP datagrams directly.
+
+3. To decrypt the Zigbee network layer, open **Edit → Preferences → Protocols → ZigBee → Pre-configured Keys** and add:
+   - Your network key (`network_key` from Zigbee2MQTT `configuration.yaml`).
+   - `5A:69:67:42:65:65:41:6C:6C:69:61:6E:63:65:30:39` (`ZigBeeAlliance09`) to follow devices joining the network.
+
+</Steps>
+
+<Aside type="note" title="RSSI / LQI in Wireshark">
+The 2-byte FCS of each frame is replaced by RSSI and LQI (TI CC24xx format, matching `ember-zli`); Wireshark displays them in the ZEP / IEEE 802.15.4 packet details.
+</Aside>

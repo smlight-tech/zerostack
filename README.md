@@ -18,6 +18,7 @@ Deterministic Zigbee 3.0 / PRO R23 Coordinator, Standalone Router, and OpenThrea
 | **Web Flasher** | [smlight.tech/software/zerostack](https://smlight.tech/software/zerostack) (or update directly via SLZB-OS) |
 | **Benchmarks & Whitepaper** | [zerostack.smlight.tech/benchmarks/overview/](https://zerostack.smlight.tech/benchmarks/overview/) ([`WHITEPAPER.md`](WHITEPAPER.md)) |
 | **Interactive Log Analyzer** | [zerostack.smlight.tech/analyzer/](https://zerostack.smlight.tech/analyzer/) (100% client-side Z2M/ZHA/OTBR log scrubbing & triage) |
+| **Zigbee Sniffer (SLZB-OS)** | [zerostack.smlight.tech/diagnostics/zigbee-sniffer/](https://zerostack.smlight.tech/diagnostics/zigbee-sniffer/) (on-device EFR32 802.15.4 / Wireshark ZEP v2 sniffer app) |
 | **Report an Issue** | [GitHub Bug Report](https://github.com/smlight-tech/zerostack/issues/new?template=bug_report.yml) · [Reporting guide](https://zerostack.smlight.tech/diagnostics/reporting-issues/) |
 | **AI & MCP Tooling** | [MCP & `llms.txt` guide](https://zerostack.smlight.tech/diagnostics/mcp-and-llms/) ([`llms.txt`](llms.txt) · [`llms-full.txt`](llms-full.txt)) |
 

@@ -46,6 +46,7 @@ export default defineConfig({
             'diagnostics/log-analyzer',
             'diagnostics/mcp-and-llms',
             'diagnostics/reporting-issues',
+            'diagnostics/zigbee-sniffer',
             {
               label: 'Diagnostic guides',
               collapsed: true,

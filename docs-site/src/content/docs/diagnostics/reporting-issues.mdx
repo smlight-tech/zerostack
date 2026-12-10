@@ -63,3 +63,4 @@ An assistant must not draft a ZeroStack or SLZB coordinator bug report from memo
 
 - Confirm debug logging was active before the fault so the log includes pre-error MT/ZNP frames.
 - Check the [diagnostic guides](/diagnostics/log-analyzer/#diagnostic-guides-by-symptom) for your error code; several include host-side mitigations for stock firmware.
+- If an over-the-air 802.15.4 capture is needed (e.g. join/TCLK issues on EFR32 ESP32-S3 coordinators), use the [Zigbee Sniffer SLZB-OS app](/diagnostics/zigbee-sniffer/) to stream ZEP v2 frames directly to Wireshark.

@@ -1,25 +1,24 @@
 ---
 title: Release notes
-description: ZeroStack v1.0.2 release highlights, upgrade and migration notes for TI and Silicon Labs coordinators, and changelog history.
+description: ZeroStack v1.0.3 release highlights, upgrade and migration notes for TI and Silicon Labs coordinators, and changelog history.
 sidebar:
   order: 3
 ---
 
 import { Aside } from '@astrojs/starlight/components';
 
-**ZeroStack v1.0.2** (released **2026-12-10**) improves large-network routing, dense-mesh stability (70+ routers), burst-traffic headroom, and Wi-Fi / Bluetooth coexistence.
+**ZeroStack v1.0.3** (released **2026-12-12**) eliminates command-burst stalls and false route-discovery failures, improves ZHA and Zigbee2MQTT responsiveness, and stabilizes joining on full device tables.
 
-## v1.0.2 Highlights
+## v1.0.3 Highlights
 
-- **Faster, cleaner scene & large-mesh routing:** Zigbee PRO R23.2 route request pacing with round-robin scheduling, reduced redundant Route Request / MTORR broadcast chatter, and automatic 1-hop self-healing that clears stale multi-hop routes once direct links recover.
-- **Dense-network stability (70+ routers):** Expanded neighbor tracking protects established routers from churn eviction, while brief single-packet RF misses no longer immediately drop healthy routes.
-- **Burst-traffic headroom:** Dedicated retry/overflow queueing and reserved control-buffer headroom prevent offline devices from blocking healthy ones during simultaneous multi-device commands.
-- **Wi-Fi & Bluetooth coexistence (TI adapters):** Improved clear-channel assessment (CCA) handling so nearby Wi-Fi/Bluetooth activity causes fewer pauses or lag.
-- **Zigbee2MQTT & ZHA compatibility:** Fixed groupcast and broadcast `AF_DATA_CONFIRM` handling.
+- **Stall-free burst & route recovery:** Hardened pre-RREP burst handling and pending-frame scheduling eliminate 13–20 s stalls during 15+ simultaneous unicast commands, while parked frames transmit immediately once a direct route is known instead of timing out with `ROUTE_DISCOVERY_FAILED` (`0xD0`).
+- **Cleaner ZHA & Zigbee2MQTT responsiveness:** Fixed ZDO and route-handling edge cases that caused unresponsive device errors in ZHA and stalled multi-frame exchanges.
+- **Reliable joining on saturated tables:** Synchronized coordinator beacon capacity bits with direct-join admission when slots are reclaimable, and protected relaying routers from being evicted by their own Update-Device frames.
+- **Router & coordinator stability:** Fixed periodic router resets and prevented coordinator `AF_DATA_REQUEST` status `0x02` lockups and watchdog self-resets.
 
 ## Upgrade & Migration Notes
 
-- **From v1.0.0 or v1.0.1:** Direct, non-breaking upgrade. No network re-form or re-pairing is required. If Zigbee2MQTT or ZHA stays running during an SLZB-OS / Home Assistant OTA update, restart it once the update completes.
+- **From v1.0.0, v1.0.1, or v1.0.2:** Direct, non-breaking upgrade. No network re-form or re-pairing is required. If Zigbee2MQTT or ZHA stays running during an SLZB-OS / Home Assistant OTA update, restart it once the update completes.
 - **From Stock Z-Stack or EmberZNet:** Back up your network in Zigbee2MQTT or ZHA before flashing, then restore onto ZeroStack using the standard Z-Stack configuration (`zstack` in Zigbee2MQTT or ZNP in ZHA). See [Flashing ZeroStack](/getting-started/flashing/) and [Host setup](/getting-started/host-setup/).
 
 <Aside type="caution" title="Silicon Labs EmberZNet rollback note">
@@ -27,6 +26,21 @@ This caveat only applies if you roll back to a **stock 12-key-slot EmberZNet** b
 </Aside>
 
 ## Previous Releases
+
+<details class="zs-details">
+<summary>View v1.0.2 release notes (2026-12-10)</summary>
+
+**ZeroStack v1.0.2** (released **2026-12-10**) improves large-network routing, dense-mesh stability (70+ routers), burst-traffic headroom, and Wi-Fi / Bluetooth coexistence.
+
+### v1.0.2 Highlights
+
+- **Faster, cleaner scene & large-mesh routing:** Zigbee PRO R23.2 route request pacing with round-robin scheduling, reduced redundant Route Request / MTORR broadcast chatter, and automatic 1-hop self-healing that clears stale multi-hop routes once direct links recover.
+- **Dense-network stability (70+ routers):** Expanded neighbor tracking protects established routers from churn eviction, while brief single-packet RF misses no longer immediately drop healthy routes.
+- **Burst-traffic headroom:** Dedicated retry/overflow queueing and reserved control-buffer headroom prevent offline devices from blocking healthy ones during simultaneous multi-device commands.
+- **Wi-Fi & Bluetooth coexistence (TI adapters):** Improved clear-channel assessment (CCA) handling so nearby Wi-Fi/Bluetooth activity causes fewer pauses or lag.
+- **Zigbee2MQTT & ZHA compatibility:** Fixed groupcast and broadcast `AF_DATA_CONFIRM` handling.
+
+</details>
 
 <details class="zs-details">
 <summary>View v1.0.1 release notes (2026-12-04)</summary>
@@ -61,14 +75,6 @@ Following an extensive beta and release-candidate cycle across real networks, v1
   - **2× Concurrent 64 KB OTA:** Up to **4.52× faster** than stock EmberZNet (87.9 s vs. 397.8 s) and **1.54× faster** than stock Z-Stack with zero timeouts.
   - **48-Device Startup Storm:** **4.08× faster** recovery (1.75 s vs. 7.14 s on SLZB-06Mg24U) with 48 / 48 delivery and zero routing failures.
   - **Multi-Hop Stability:** Eliminates stock Z-Stack `0x10` (`MEM_ERROR`) failures on fragmented source-routed payloads across 1–7 router hops.
-
-### Changes Since v0.9.14-rc.1
-
-This release contains final pre-release hardening with no breaking changes:
-
-- **Expanded Hardware Support:** Added full support for EFR32MG26-based models, including SLZB-06Mg26, SLZB-07Mg26, and SLZB-MR4 / SLZB-MR4U.
-- **OpenThread RCP Compliance:** Hardened IEEE 802.15.4 / Spinel frame-pending handling and standards compliance across TI and Silicon Labs targets.
-- **Stability Verification:** Completed extensive pre-release lab testing across both TI and Silicon Labs hardware, including automated hardware-in-the-loop (HIL) validation, multi-hop routing, OpenThread RCP, and 50-device soak testing.
 
 </details>
 

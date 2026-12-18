@@ -264,14 +264,14 @@ jobs:
             };
 
             const removeDebugLabelsIfPresent = async () => {
-              for (const labelName of ['needs-debug-log', 'needs-debug-logs']) {
-                if (issueLabels.includes(labelName)) {
+              if (issueLabels.includes('needs-debug-log')) {
+                {
                   try {
                     await github.rest.issues.removeLabel({
                       owner: context.repo.owner,
                       repo: context.repo.repo,
                       issue_number: issue.number,
-                      name: labelName,
+                      name: 'needs-debug-log',
                     });
                   } catch (err) {
                     core.warning(`Could not remove label ${labelName}: ${err && err.message ? err.message : String(err)}`);
@@ -350,7 +350,7 @@ jobs:
                 '</details>',
               ].join('\n');
               await upsertComment(missingMarker, missingBody);
-              if (!issueLabels.includes('needs-debug-log') && !issueLabels.includes('needs-debug-logs')) {
+              if (!issueLabels.includes('needs-debug-log')) {
                 await github.rest.issues.addLabels({
                   owner: context.repo.owner,
                   repo: context.repo.repo,

@@ -1,0 +1,80 @@
+name: Stale & Release Issue Cleanup
+
+on:
+  schedule:
+    # Run daily at 03:15 UTC
+    - cron: '15 3 * * *'
+  release:
+    types: [published]
+  milestone:
+    types: [closed]
+  workflow_dispatch:
+
+permissions:
+  issues: write
+  pull-requests: write
+  contents: read
+
+jobs:
+  stale-missing-debug:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fast-stale bugs missing debug logs or crash reports
+        uses: actions/stale@v9
+        with:
+          repo-token: ${{ secrets.GITHUB_TOKEN }}
+          only-labels: 'needs-debug-log'
+          exempt-issue-labels: 'feature-req'
+          exempt-all-milestones: true
+          days-before-stale: 7
+          days-before-close: 7
+          days-before-pr-stale: -1
+          days-before-pr-close: -1
+          stale-issue-label: 'stale'
+          remove-stale-when-updated: true
+          operations-per-run: 100
+          stale-issue-message: >-
+            This issue is marked stale because it is still waiting for a pre-error debug log or crash report.
+            Please attach a Zigbee2MQTT/ZHA `debug` log (or paste the scrubbed block from
+            https://smlight-tech.github.io/zerostack/?mode=bug-report) within 7 days, or it will be closed automatically.
+          close-issue-message: >-
+            Closing due to inactivity while waiting for a debug log or crash report.
+            Feel free to reopen or file a new issue once you have captured a `debug` log.
+
+  stale-general:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Stale inactive issues (excluding feature-req and milestoned issues)
+        uses: actions/stale@v9
+        with:
+          repo-token: ${{ secrets.GITHUB_TOKEN }}
+          exempt-issue-labels: 'feature-req,needs-debug-log'
+          exempt-all-milestones: true
+          days-before-stale: 30
+          days-before-close: 14
+          days-before-pr-stale: 30
+          days-before-pr-close: 14
+          stale-issue-label: 'stale'
+          stale-pr-label: 'stale'
+          remove-stale-when-updated: true
+          operations-per-run: 100
+          stale-issue-message: >-
+            This issue has had no activity for 30 days and has been marked stale.
+            Please post an update if it is still relevant, or it will be closed in 14 days.
+          close-issue-message: >-
+            Closing due to 14 days of inactivity after being marked stale.
+            Feel free to reopen if this still reproduces on the latest ZeroStack release.
+
+  close-milestoned-on-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+      - name: Close open issues in milestones matching published releases or closed milestones
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const closeMilestonedIssues = require('./.github/scripts/close-milestoned-issues.cjs');
+            await closeMilestonedIssues({ github, context, core });

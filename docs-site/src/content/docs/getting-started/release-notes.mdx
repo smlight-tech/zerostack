@@ -1,24 +1,25 @@
 ---
 title: Release notes
-description: ZeroStack v1.0.3 release highlights, upgrade and migration notes for TI and Silicon Labs coordinators, and changelog history.
+description: ZeroStack v1.0.6 release highlights, upgrade and migration notes for TI and Silicon Labs coordinators, and changelog history.
 sidebar:
   order: 3
 ---
 
 import { Aside } from '@astrojs/starlight/components';
 
-**ZeroStack v1.0.3** (released **2026-12-12**) eliminates command-burst stalls and false route-discovery failures, improves ZHA and Zigbee2MQTT responsiveness, and stabilizes joining on full device tables.
+**ZeroStack v1.0.6** (released **2026-12-28**) delivers smoother heavy lighting bursts on the SLZB-06, easier device pairing after migrating from other coordinators, better handling of large multi-part messages, and cleaner EmberZNet-to-ZeroStack upgrades.
 
-## v1.0.3 Highlights
+## v1.0.6 Highlights
 
-- **Stall-free burst & route recovery:** Hardened pre-RREP burst handling and pending-frame scheduling eliminate 13–20 s stalls during 15+ simultaneous unicast commands, while parked frames transmit immediately once a direct route is known instead of timing out with `ROUTE_DISCOVERY_FAILED` (`0xD0`).
-- **Cleaner ZHA & Zigbee2MQTT responsiveness:** Fixed ZDO and route-handling edge cases that caused unresponsive device errors in ZHA and stalled multi-frame exchanges.
-- **Reliable joining on saturated tables:** Synchronized coordinator beacon capacity bits with direct-join admission when slots are reclaimable, and protected relaying routers from being evicted by their own Update-Device frames.
-- **Router & coordinator stability:** Fixed periodic router resets and prevented coordinator `AF_DATA_REQUEST` status `0x02` lockups and watchdog self-resets.
+- **Smoother heavy lighting bursts on SLZB-06:** Rapid back-to-back commands—such as Adaptive Lighting updates or busy room scenes—no longer hit `BUFFER_FULL` errors on SLZB-06 adapters. Internal acknowledgments and outgoing device commands are now separated, and retry space is reclaimed automatically as new commands arrive ([#65](https://github.com/smlight-tech/zerostack/issues/65)).
+- **Easier pairing after coordinator migration:** Restoring a backup from another coordinator (such as stock Z-Stack or EmberZNet) no longer prevents new devices from pairing through migrated routers like Legrand plugs, while keeping full replay protection for devices with unique link keys ([#66](https://github.com/smlight-tech/zerostack/issues/66)).
+- **Smoother EmberZNet-to-ZeroStack upgrades:** On Silicon Labs adapters, ZeroStack now automatically resets and initializes incompatible legacy flash storage from previous EmberZNet firmware on boot instead of failing to start.
+- **Better support for large multi-part messages:** Expanded incoming message reassembly handles larger fragmented device reports and manufacturer payloads more reliably, including simultaneous transfers on high-memory coordinators (`P7`, `P10`, `MG24`, `MG26`).
+- **Stronger route & SLZB-06 stability:** Working mesh routes are better protected against weak or transient router updates, and SLZB-06 / SLZB-06U stability is further improved under continuous load.
 
 ## Upgrade & Migration Notes
 
-- **From v1.0.0, v1.0.1, or v1.0.2:** Direct, non-breaking upgrade. No network re-form or re-pairing is required. If Zigbee2MQTT or ZHA stays running during an SLZB-OS / Home Assistant OTA update, restart it once the update completes.
+- **From v1.0.0–v1.0.5:** Direct, non-breaking upgrade. No network re-form or re-pairing is required. If Zigbee2MQTT or ZHA stays running during an SLZB-OS / Home Assistant OTA update, restart it once the update completes.
 - **From Stock Z-Stack or EmberZNet:** Back up your network in Zigbee2MQTT or ZHA before flashing, then restore onto ZeroStack using the standard Z-Stack configuration (`zstack` in Zigbee2MQTT or ZNP in ZHA). See [Flashing ZeroStack](/getting-started/flashing/) and [Host setup](/getting-started/host-setup/).
 
 <Aside type="caution" title="Silicon Labs EmberZNet rollback note">
@@ -26,6 +27,49 @@ This caveat only applies if you roll back to a **stock 12-key-slot EmberZNet** b
 </Aside>
 
 ## Previous Releases
+
+<details class="zs-details">
+<summary>View v1.0.5 release notes (2026-12-23)</summary>
+
+**ZeroStack v1.0.5** (released **2026-12-23**) improves real-world stability on large networks (100+ routers), makes rapid group lighting commands smoother, and helps legacy battery sensors recover automatically after power outages.
+
+### v1.0.5 Highlights
+
+- **Better Hue & router compatibility:** Working mesh routes discovered by Zigbee2MQTT or ZHA are now kept in place instead of being overwritten by incoming router updates that some Hue and mesh-preferring routers ignore ([#60](https://github.com/smlight-tech/zerostack/issues/60)).
+- **100+ router network stability:** Removed an internal neighbor limit when sharing link-status updates across very large meshes and added missing address headers expected by stricter routers, keeping all devices visible and responsive ([#59](https://github.com/smlight-tech/zerostack/issues/59), [#62](https://github.com/smlight-tech/zerostack/issues/62)).
+- **Smoother group lighting & busy channels:** Rapid group commands and scenes are much less likely to hit `BUFFER_FULL` errors—failed broadcast attempts free their slots immediately instead of blocking for 9 seconds, and automatic retries now use a small random delay so devices don't talk over each other ([#55](https://github.com/smlight-tech/zerostack/issues/55), [#60](https://github.com/smlight-tech/zerostack/issues/60)).
+- **Automatic rejoin for legacy battery sensors:** Known older battery-powered sensors and remotes (such as ZHA 1.2 or Tuya devices) can now reconnect automatically if their parent router drops or reboots—even while `permit_join` is closed—while unknown, removed, and modern encrypted devices remain strictly locked down ([#52](https://github.com/smlight-tech/zerostack/issues/52)).
+
+</details>
+
+<details class="zs-details">
+<summary>View v1.0.4 release notes (2026-12-18)</summary>
+
+**ZeroStack v1.0.4** (released **2026-12-18**) brings cleaner power-outage recovery for battery devices, higher 250-device capacity on the SLZB-06, smoother large-network bursts, and improved Wi-Fi coexistence on Silicon Labs adapters.
+
+### v1.0.4 Highlights
+
+- **Faster, cleaner large-burst & group control:** Eliminated stalls and blackouts on large router networks (97+ routers), doubled the TI radio receive buffer, and switched route scoring to real signal reliability so heavy scenes and repeated group commands stay responsive ([#47](https://github.com/smlight-tech/zerostack/issues/47), [#55](https://github.com/smlight-tech/zerostack/issues/55), [#59](https://github.com/smlight-tech/zerostack/issues/59)).
+- **Clean battery-device recovery after power outages:** When mains-powered routers go offline during a power cut while a UPS-backed coordinator stays up, battery sensors no longer get stuck offline when power returns—they seamlessly move back to their routers without manual button presses ([#52](https://github.com/smlight-tech/zerostack/issues/52)).
+- **250-device table on SLZB-06 / SLZB-06U:** Raised device table capacity on `CC2652P` adapters to 250 nodes so large Zigbee2MQTT and ZHA backups (200+ devices) restore cleanly ([#53](https://github.com/smlight-tech/zerostack/issues/53)).
+- **Better Wi-Fi coexistence & balanced default TX power:** Silicon Labs adapters now match TI's clear-channel sensing near busy 2.4 GHz Wi-Fi/Bluetooth traffic, and the default boot TX power is set to a balanced `+9 dBm` (matching stock Z-Stack when not explicitly overridden by the host) to prevent one-way links.
+- **ZHA & coordinator stability:** Fixed a storage compaction deadlock that could trigger ZHA watchdog timeouts and coordinator disconnects ([#33](https://github.com/smlight-tech/zerostack/issues/33)).
+
+</details>
+
+<details class="zs-details">
+<summary>View v1.0.3 release notes (2026-12-12)</summary>
+
+**ZeroStack v1.0.3** (released **2026-12-12**) eliminates command-burst stalls and false route-discovery failures, improves ZHA and Zigbee2MQTT responsiveness, and stabilizes joining on full device tables.
+
+### v1.0.3 Highlights
+
+- **Stall-free burst & route recovery:** Hardened pre-RREP burst handling and pending-frame scheduling eliminate 13–20 s stalls during 15+ simultaneous unicast commands, while parked frames transmit immediately once a direct route is known instead of timing out with `ROUTE_DISCOVERY_FAILED` (`0xD0`).
+- **Cleaner ZHA & Zigbee2MQTT responsiveness:** Fixed ZDO and route-handling edge cases that caused unresponsive device errors in ZHA and stalled multi-frame exchanges.
+- **Reliable joining on saturated tables:** Synchronized coordinator beacon capacity bits with direct-join admission when slots are reclaimable, and protected relaying routers from being evicted by their own Update-Device frames.
+- **Router & coordinator stability:** Fixed periodic router resets and prevented coordinator `AF_DATA_REQUEST` status `0x02` lockups and watchdog self-resets.
+
+</details>
 
 <details class="zs-details">
 <summary>View v1.0.2 release notes (2026-12-10)</summary>

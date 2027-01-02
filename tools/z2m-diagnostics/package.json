@@ -1,0 +1,23 @@
+{
+  "name": "zerostack-z2m-diagnostics",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Zigbee2MQTT 2.14.3+ external diagnostics extension for ZeroStack coordinators on stock zstack (LegacyMt)",
+  "license": "Apache-2.0",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "esbuild src/index.ts --bundle --platform=node --format=cjs --target=node22 --external:zigbee-herdsman --external:\"zigbee-herdsman/*\" --banner:js=\"// SPDX-License-Identifier: Apache-2.0 | Copyright (c) 2026 SMLIGHT | Zigbee2MQTT 2.14.3+ ZeroStack diagnostics extension\" --outfile=dist/zerostack_diagnostics.js",
+    "test": "node --test zerostack_diagnostics.test.ts",
+    "check": "biome check --error-on-warnings",
+    "format": "biome check --write"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.12",
+    "@types/node": "^22.0.0",
+    "esbuild": "^0.25.0",
+    "typescript": "^5.7.0",
+    "zigbee-herdsman": "^11.4.3"
+  }
+}

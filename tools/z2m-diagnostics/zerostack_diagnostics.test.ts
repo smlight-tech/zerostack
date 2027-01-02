@@ -50,6 +50,7 @@ import type {
     MqttMessageData,
     Z2mEventBus,
     Z2mLogger,
+    Z2mLogMessage,
     Z2mMqtt,
     Z2mSettings,
     Z2mZigbee,
@@ -176,6 +177,7 @@ function makeTopoEntry22(nwk: number, tierFlags: number, nextHop: number): Buffe
 function makeAfIncomingStd(opts: {
     cluster?: number;
     src: number;
+    srcEp?: number;
     macSrc: number;
     lqi: number;
     radius: number;
@@ -186,6 +188,7 @@ function makeAfIncomingStd(opts: {
     const b = Buffer.alloc(17 + 2 + 6);
     b.writeUInt16LE(opts.cluster ?? 0x0006, 2);
     b.writeUInt16LE(opts.src, 4);
+    b[6] = opts.srcEp ?? 1;
     b[9] = opts.lqi;
     b.writeUInt32LE(1000, 11);
     b[16] = 2;
@@ -202,6 +205,7 @@ function makeAfIncomingExt(opts: {
     srcMode: 2 | 3;
     srcShort?: number;
     srcIeee?: bigint;
+    srcEp?: number;
     macSrc: number;
     lqi: number;
     radius: number;
@@ -217,6 +221,7 @@ function makeAfIncomingExt(opts: {
     } else {
         b.writeUInt16LE(opts.srcShort ?? 0x1111, 5);
     }
+    b[13] = opts.srcEp ?? 1;
     b[18] = opts.lqi;
     b.writeUInt32LE(4321, 20);
     b.writeUInt16LE(2, 25);
@@ -260,6 +265,7 @@ interface HarnessResult {
     published: Array<{topic: string; raw: string; payload: BridgeResponseEnvelope<DiagnosticsSnapshot>}>;
     listeners: Array<(data: MqttMessageData) => unknown>;
     logs: Array<{level: string; message: string; namespace?: string}>;
+    rawDebugMessages: Z2mLogMessage[];
 }
 
 function makeHarness(
@@ -269,6 +275,8 @@ function makeHarness(
     const published: Array<{topic: string; raw: string; payload: BridgeResponseEnvelope<DiagnosticsSnapshot>}> = [];
     const listeners: Array<(data: MqttMessageData) => unknown> = [];
     const logs: Array<{level: string; message: string; namespace?: string}> = [];
+    const rawDebugMessages: Z2mLogMessage[] = [];
+    const resolveMsg = (message: Z2mLogMessage): string => (typeof message === "function" ? message() : message);
 
     const zigbee: Z2mZigbee = {
         zhController: hasZhController ? {adapter: znp ? {znp} : {}} : undefined,
@@ -292,13 +300,17 @@ function makeHarness(
         get: () => ({mqtt: {base_topic: baseTopic}}),
     };
     const logger: Z2mLogger = {
-        info: (message, namespace) => logs.push({level: "info", message, namespace}),
-        warning: (message, namespace) => logs.push({level: "warning", message, namespace}),
-        error: (message, namespace) => logs.push({level: "error", message, namespace}),
+        debug: (message, namespace) => {
+            rawDebugMessages.push(message);
+            logs.push({level: "debug", message: resolveMsg(message), namespace});
+        },
+        info: (message, namespace) => logs.push({level: "info", message: resolveMsg(message), namespace}),
+        warning: (message, namespace) => logs.push({level: "warning", message: resolveMsg(message), namespace}),
+        error: (message, namespace) => logs.push({level: "error", message: resolveMsg(message), namespace}),
     };
 
     const ext = new ZeroStackDiagnosticsExtension(zigbee, mqtt, null, null, eventBus, null, null, null, settings, logger);
-    return {ext, published, listeners, logs};
+    return {ext, published, listeners, logs, rawDebugMessages};
 }
 
 async function flushMicrotasks(rounds = 32): Promise<void> {
@@ -1109,7 +1121,7 @@ test("records dataRequestExt string dst in sreq_error, extRouteDisc, ring/correl
         removeListeners: () => {},
     };
     const settings: Z2mSettings = {get: () => ({mqtt: {base_topic: "zigbee2mqtt"}})};
-    const logger: Z2mLogger = {info: () => {}, warning: () => {}, error: () => {}};
+    const logger: Z2mLogger = {debug: () => {}, info: () => {}, warning: () => {}, error: () => {}};
     const ext = new ZeroStackDiagnosticsExtension(
         zigbee,
         {
@@ -1614,6 +1626,122 @@ test("computeDiagStatsDelta returns null drop deltas without flag 0x04 and flags
     const rebooted = computeDiagStatsDelta(preReboot, postReboot);
     assert.equal(rebooted.uptime_wrapped_or_rebooted, true);
     assert.equal(rebooted.uptime_s, (5 - 500) & 0xffff);
+});
+
+test("emits lazy debug zs:af_confirm and zs:af_rx lines for extended AF frames only", async () => {
+    const {znp, transport} = makeRealZnp({
+        pingCaps: 0x2459,
+        responder: (frame) => {
+            if (frame.subsystem === Subsystem.AF && frame.commandID === 0x01) return [ZnpCommandStatus.SUCCESS];
+            if (frame.subsystem === Subsystem.SYS && frame.commandID === SYS_ZS_CAPS) {
+                return makeCapsSrsp(0x00, frame.data.length === 3 ? frame.data[1] : 0x06, CAPS_FEATURES_R23_COORD);
+            }
+            return null;
+        },
+    });
+    const {ext, logs, rawDebugMessages} = makeHarness(znp);
+    await ext.start();
+    logs.length = 0;
+    rawDebugMessages.length = 0;
+
+    // Seed TX correlation for tid=7 so zs:af_confirm logs cluster=0x0006.
+    await znp.request(Subsystem.AF, "dataRequest", {
+        dstaddr: 0x1234,
+        destendpoint: 1,
+        srcendpoint: 1,
+        clusterid: 0x0006,
+        transid: 7,
+        options: 0x30,
+        radius: 30,
+        len: 1,
+        data: Buffer.from([0xaa]),
+    });
+
+    // Extended 10 B AF_DATA_CONFIRM (0x44 0x80): correlated success with RSSI/LQI, and uncorrelated failure with 0x7F unknown sentinel.
+    transport.emitUnpi(Type.AREQ, Subsystem.AF, AF_DATA_CONFIRM, [0x00, 1, 7, 0x34, 0x12, 0x10, 2, 0xc6, 195, 1]); // -58 dBm, LQI 195
+    transport.emitUnpi(Type.AREQ, Subsystem.AF, AF_DATA_CONFIRM, [0xe9, 3, 8, 0x45, 0x23, 0x11, 3, 0x7f, 0xff, 0]);
+
+    // Extended 0x44 0x81 (sr=0 and sr=1) and 0x44 0x82 short-mode (sr=1) with 3-byte trailers.
+    transport.emitUnpi(
+        Type.AREQ,
+        Subsystem.AF,
+        AF_INCOMING_MSG,
+        makeAfIncomingStd({cluster: 0x0006, src: 0x1234, srcEp: 2, macSrc: 0x1234, lqi: 180, radius: 30, rssi: -55, hops: 1, flags: 0x04}),
+    );
+    transport.emitUnpi(
+        Type.AREQ,
+        Subsystem.AF,
+        AF_INCOMING_MSG,
+        makeAfIncomingStd({cluster: 0x0008, src: 0x1235, srcEp: 2, macSrc: 0x1234, lqi: 160, radius: 28, rssi: -62, hops: 2, flags: 0x10}),
+    );
+    transport.emitUnpi(
+        Type.AREQ,
+        Subsystem.AF,
+        AF_INCOMING_MSG_EXT,
+        makeAfIncomingExt({
+            cluster: 0x0008,
+            srcMode: 2,
+            srcShort: 0x2345,
+            srcEp: 4,
+            macSrc: 0x1234,
+            lqi: 150,
+            radius: 27,
+            rssi: -68,
+            hops: 2,
+            flags: 0x10,
+        }),
+    );
+
+    // Standard non-extended frames (3 B confirm, 20+len B 0x81, 30+len B 0x82 without 3 B trailer) must NOT log.
+    transport.emitUnpi(Type.AREQ, Subsystem.AF, AF_DATA_CONFIRM, [0x00, 1, 9]);
+    const stdInc = Buffer.alloc(17 + 2 + 3);
+    stdInc.writeUInt16LE(0x3333, 4);
+    stdInc[6] = 1;
+    stdInc[9] = 190;
+    stdInc[16] = 2;
+    stdInc.writeUInt16LE(0x3333, 19);
+    stdInc[21] = 30;
+    transport.emitUnpi(Type.AREQ, Subsystem.AF, AF_INCOMING_MSG, stdInc);
+    const stdIncExt = Buffer.alloc(27 + 2 + 3);
+    stdIncExt[4] = 2;
+    stdIncExt.writeUInt16LE(0x4444, 5);
+    stdIncExt[13] = 1;
+    stdIncExt[18] = 170;
+    stdIncExt.writeUInt16LE(2, 25);
+    stdIncExt.writeUInt16LE(0x4444, 29);
+    stdIncExt[31] = 29;
+    transport.emitUnpi(Type.AREQ, Subsystem.AF, AF_INCOMING_MSG_EXT, stdIncExt);
+
+    assert.equal(rawDebugMessages.length, 5);
+    assert.ok(rawDebugMessages.every((m) => typeof m === "function"));
+    assert.deepEqual(logs, [
+        {
+            level: "debug",
+            namespace: LOG_NS,
+            message: "zs:af_confirm dst=0x1234 ep=1 cluster=0x0006 tid=7 status=SUCCESS mac_retries=2 aps_retries=1 ack_rssi=-58 ack_lqi=195",
+        },
+        {
+            level: "debug",
+            namespace: LOG_NS,
+            message: "zs:af_confirm dst=0x2345 ep=3 cluster=null tid=8 status=MAC_NO_ACK mac_retries=3 aps_retries=0 ack_rssi=null ack_lqi=null",
+        },
+        {
+            level: "debug",
+            namespace: LOG_NS,
+            message: "zs:af_rx src=0x1234 ep=2 cluster=0x0006 mac_src=0x1234 lqi=180 rssi=-55 hops=1 radius=30 sr=0",
+        },
+        {
+            level: "debug",
+            namespace: LOG_NS,
+            message: "zs:af_rx src=0x1235 ep=2 cluster=0x0008 mac_src=0x1234 lqi=160 rssi=-62 hops=2 radius=28 sr=1",
+        },
+        {
+            level: "debug",
+            namespace: LOG_NS,
+            message: "zs:af_rx src=0x2345 ep=4 cluster=0x0008 mac_src=0x1234 lqi=150 rssi=-68 hops=2 radius=27 sr=1",
+        },
+    ]);
+    await ext.stop();
 });
 
 test("built bundle loads cleanly and exposes constructor directly", () => {

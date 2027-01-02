@@ -47,10 +47,13 @@ export interface Z2mSettings {
     };
 }
 
+export type Z2mLogMessage = string | (() => string);
+
 export interface Z2mLogger {
-    info(message: string, namespace?: string): void;
-    warning(message: string, namespace?: string): void;
-    error(message: string, namespace?: string): void;
+    debug(message: Z2mLogMessage, namespace?: string): void;
+    info(message: Z2mLogMessage, namespace?: string): void;
+    warning(message: Z2mLogMessage, namespace?: string): void;
+    error(message: Z2mLogMessage, namespace?: string): void;
 }
 
 export interface BridgeResponseEnvelope<T = Record<string, unknown>> {
@@ -89,6 +92,7 @@ export interface ExtDataConfirm {
 export interface IncomingMsgInfo {
     cluster: string;
     src: string;
+    src_endpoint: number;
     lqi: number;
     timestamp: number;
     mac_src: string | null;

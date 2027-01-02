@@ -67,6 +67,7 @@ export function decodeIncomingMsg(buf: Buffer | null | undefined): IncomingMsgIn
     return {
         cluster: hex16(buf.readUInt16LE(2)),
         src: hex16(src),
+        src_endpoint: buf[6],
         lqi: buf[9],
         timestamp: buf.readUInt32LE(11),
         mac_src: macSrc === null ? null : hex16(macSrc),
@@ -95,6 +96,7 @@ export function decodeIncomingMsgExt(buf: Buffer | null | undefined): IncomingMs
     return {
         cluster: hex16(buf.readUInt16LE(2)),
         src,
+        src_endpoint: buf[13],
         lqi: buf[18],
         timestamp: buf.readUInt32LE(20),
         mac_src: macSrc === null ? null : hex16(macSrc),

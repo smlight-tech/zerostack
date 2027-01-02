@@ -61,6 +61,7 @@ import type {
     TopologySnapshot,
     Z2mEventBus,
     Z2mLogger,
+    Z2mLogMessage,
     Z2mMqtt,
     Z2mSettings,
     Z2mZigbee,
@@ -151,8 +152,18 @@ export class ZeroStackDiagnosticsExtension {
         return this.abortController.signal.aborted;
     }
 
-    private log(level: "info" | "warning" | "error", msg: string): void {
+    private log(level: "debug" | "info" | "warning" | "error", msg: Z2mLogMessage): void {
         this.logger[level](msg, LOG_NS);
+    }
+
+    private logIncoming(m: IncomingMsgInfo): void {
+        if (m.flags !== null) {
+            this.log(
+                "debug",
+                () =>
+                    `zs:af_rx src=${m.src} ep=${m.src_endpoint} cluster=${m.cluster} mac_src=${m.mac_src} lqi=${m.lqi} rssi=${m.rssi} hops=${m.hops} radius=${m.radius} sr=${m.source_routed ? 1 : 0}`,
+            );
+        }
     }
 
     private pushEvent(evt: {type: string; [key: string]: unknown}): void {
@@ -452,15 +463,27 @@ export class ZeroStackDiagnosticsExtension {
                 }
                 const corr = this.txByTransId.get(c.trans_id);
                 this.txByTransId.delete(c.trans_id);
+                const cluster = corr?.cluster ?? null;
+                this.log(
+                    "debug",
+                    () =>
+                        `zs:af_confirm dst=${c.dst} ep=${c.endpoint} cluster=${cluster} tid=${c.trans_id} status=${c.status_name} mac_retries=${c.mac_retries} aps_retries=${c.aps_retries} ack_rssi=${c.ack_rssi} ack_lqi=${c.ack_lqi}`,
+                );
                 if (c.status !== ZnpCommandStatus.SUCCESS || c.mac_retries > 0 || c.aps_retries > 0) {
                     this.pushEvent({type: "extDataConfirm", cluster: corr?.cluster, ...c});
                 }
             } else if (f.commandID === AF_INCOMING_MSG) {
                 const m = decodeIncomingMsg(f.data);
-                if (m) this.recordIncoming(m);
+                if (m) {
+                    this.logIncoming(m);
+                    this.recordIncoming(m);
+                }
             } else if (f.commandID === AF_INCOMING_MSG_EXT) {
                 const m = decodeIncomingMsgExt(f.data);
-                if (m) this.recordIncoming(m);
+                if (m) {
+                    this.logIncoming(m);
+                    this.recordIncoming(m);
+                }
             } else if (f.commandID === AF_INCOMING_MSG_ZS && !this.droppingExtIncoming) {
                 this.droppingExtIncoming = true;
                 this.extIncomingActive = false;

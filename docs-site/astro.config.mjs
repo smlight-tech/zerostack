@@ -47,6 +47,7 @@ export default defineConfig({
             'diagnostics/mcp-and-llms',
             'diagnostics/reporting-issues',
             'diagnostics/zigbee-sniffer',
+            'diagnostics/z2m-diagnostics-extension',
             {
               label: 'Diagnostic guides',
               collapsed: true,
